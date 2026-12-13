@@ -13,11 +13,6 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from homeassistant.components import media_source
 from homeassistant.components.media_player import (
-    ATTR_MEDIA_ANNOUNCE,
-    ATTR_MEDIA_CONTENT_ID,
-    ATTR_MEDIA_CONTENT_TYPE,
-    ATTR_MEDIA_ENQUEUE,
-    ATTR_MEDIA_EXTRA,
     DATA_COMPONENT as MEDIA_PLAYER_COMPONENT,
     DOMAIN as MEDIA_PLAYER,
     BrowseError,
@@ -42,6 +37,13 @@ from .avr.transport.heos import HeosClient, HeosCommandError, sendable_url
 from .const import DOMAIN
 from .entity import receiver_action
 from .media_player_base import MediaPlayerBase
+from .media_player_const import (
+    ATTR_MEDIA_ANNOUNCE,
+    ATTR_MEDIA_CONTENT_ID,
+    ATTR_MEDIA_CONTENT_TYPE,
+    ATTR_MEDIA_ENQUEUE,
+    ATTR_MEDIA_EXTRA,
+)
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -318,16 +318,32 @@ class SetupPageController:
         item = self.collection(collection_id).get(slot)
         if spec is None or item is None:
             return
+        type_id = int(spec["type"])
+        if item["value"] == wire:
+            # The receiver may answer a write of the value it has with an
+            # error: confirm it still has it, then leave it.
+            await self._read_collections(type_id)
+            if self._item_value(collection_id, slot) == wire:
+                return
         tag = spec.get("write_field", spec["value_field"])
         key_attr = spec.get("key_attr", "index")
         payload = f'<{tag} {key_attr}="{escape(slot, {chr(34): "&quot;"})}">{escape(wire)}</{tag}>'
-        if not await self._webconfig.async_set(self._section, int(spec["type"]), payload):
-            raise SetupWriteError(collection_id)
+        if not await self._webconfig.async_set(self._section, type_id, payload):
+            # It may have taken the value and still answered with an error.
+            await self._read_collections(type_id)
+            if self._item_value(collection_id, slot) != wire:
+                raise SetupWriteError(collection_id)
+            self._on_update()
+            return
         if read:
             # The receiver applies it a moment later, as its own page waits.
             await asyncio.sleep(float(self._grammar.get("write_settle_seconds", 0.8)))
             await self._read_collections(int(spec["type"]))
             self._on_update()
+
+    def _item_value(self, collection_id: str, slot: str) -> str | None:
+        item = self.collection(collection_id).get(slot)
+        return item["value"] if item else None
 
     def _parse_control(
         self, control: dict[str, Any], root: ET.Element, fields: dict[str, Any]
@@ -453,6 +469,13 @@ class SetupPageController:
         # write (HTTP 501). The speakers amp-assign menu is the exception - it
         # requires the field wrapped in its root tag (grammar ``wrap_root``);
         # sending it bare returns HTTP 500. Verified live per section.
+        if not control.get("dynamic") and self.value(control_id) == wire:
+            # The receiver may answer a write of the value it has with an
+            # error (seen with the Audyssey menu by Denon Advanced Audio):
+            # confirm it still has it, then leave it.
+            await self.refresh()
+            if self.value(control_id) == wire:
+                return
         tag = control["tag"]
         if control.get("dynamic"):
             field = control.get("field", "Source")
@@ -465,6 +488,10 @@ class SetupPageController:
         if not await self._webconfig.async_set(
             self._section, int(control["type"]), payload
         ):
-            raise SetupWriteError(control_id)
+            # It may have taken the value and still answered with an error.
+            await self.refresh()
+            if control.get("dynamic") or self.value(control_id) != wire:
+                raise SetupWriteError(control_id)
+            return
         # Re-read so state reflects exactly what the receiver applied.
         await self.refresh()

@@ -12,16 +12,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.media_player import (
+from homeassistant.const import STATE_OFF, STATE_STANDBY, STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+
+from .changes import video_format
+from .media_player_const import (
     ATTR_INPUT_SOURCE,
     ATTR_MEDIA_ARTIST,
     ATTR_MEDIA_TITLE,
     ATTR_SOUND_MODE,
 )
-from homeassistant.const import STATE_OFF, STATE_STANDBY, STATE_UNAVAILABLE
-from homeassistant.core import HomeAssistant
-
-from .changes import video_format
 
 if TYPE_CHECKING:
     from .media_player import DenonAvrMediaPlayer

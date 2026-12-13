@@ -25,11 +25,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from homeassistant.components.media_player import (
-    ATTR_INPUT_SOURCE,
-    ATTR_MEDIA_VOLUME_LEVEL,
-    ATTR_MEDIA_VOLUME_MUTED,
     DOMAIN as MEDIA_PLAYER,
-    SERVICE_SELECT_SOURCE,
     MediaPlayerEntityFeature,
     MediaPlayerState,
 )
@@ -67,6 +63,12 @@ from homeassistant.helpers.start import async_at_started
 from . import choices, markers
 from .const import DOMAIN
 from .coordinator import DenonAvrConfigEntry, DenonAvrCoordinator
+from .media_player_const import (
+    ATTR_INPUT_SOURCE,
+    ATTR_MEDIA_VOLUME_LEVEL,
+    ATTR_MEDIA_VOLUME_MUTED,
+    SERVICE_SELECT_SOURCE,
+)
 
 _LOGGER = logging.getLogger(__name__)
 

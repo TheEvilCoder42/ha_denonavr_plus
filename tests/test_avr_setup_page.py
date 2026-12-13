@@ -329,3 +329,71 @@ async def test_the_items_come_back_from_the_snapshot() -> None:
     again.restore(video.snapshot())
     assert again.collection("input_hdcp") == video.collection("input_hdcp")
     assert again.layout() == video.layout()
+
+
+# The value the receiver already has (Denon Advanced Audio 0.3.16: the setup
+# API answers HTTP 500 to such a write, and at times applies a value and still
+# answers with an error).
+
+
+@pytest.mark.assumed(
+    "that a receiver answers a write of its current value with an error is "
+    "reported for the Audyssey menu (type 9) of other receivers; not yet seen "
+    "on the video and speaker menus of an AVR-X2600H"
+)
+async def test_the_value_the_receiver_has_is_not_written_again() -> None:
+    from .setup_api import HDMI_SETUP
+
+    api = FakeSetupApi()
+    video = _video(api)
+    await video.discover()
+    assert video.value("hdmi_control") == "1"
+    await video.async_set("hdmi_control", "1")
+    assert api.writes == []
+    # Changed on the receiver since the last read: written after all.
+    api.documents[("video", 3)] = HDMI_SETUP.replace(
+        '<HDMIControl display="3">1<', '<HDMIControl display="3">2<'
+    )
+    await video.async_set("hdmi_control", "1")
+    assert api.writes == [("video", 3, "<HDMIControl>1</HDMIControl>")]
+
+
+async def test_a_value_taken_despite_an_error_answer_is_no_error() -> None:
+    from .setup_api import HDMI_SETUP
+
+    api = FakeSetupApi(accept=False)
+    video = _video(api)
+    await video.discover()
+    api.documents[("video", 3)] = HDMI_SETUP.replace(
+        '<HDMIControl display="3">1<', '<HDMIControl display="3">2<'
+    )
+    await video.async_set("hdmi_control", "2")
+    assert video.value("hdmi_control") == "2"
+    with pytest.raises(SetupWriteError):
+        await video.async_set("hdmi_power_off_control", "1")
+
+
+async def test_an_input_setting_it_has_is_not_written_and_one_taken_is_no_error() -> None:
+    from .setup_api import recorded
+
+    api = FakeSetupApi(recorded("AVC-X3900H"))
+    grammar = {**load_profile().grammar["video_web"], "write_settle_seconds": 0}
+    video = SetupPageController(api, grammar, lambda: None)  # type: ignore[arg-type]
+    await video.discover()
+    current = video.collection("input_signal_format")["1"]["value"]
+    await video.async_set_item("input_signal_format", "1", current)
+    assert api.writes == []
+    other = next(
+        option
+        for option in video.collection("input_signal_format")["1"]["options"]
+        if option != current
+    )
+    api.accept = False
+    document = api.documents[("video", 14)]
+    api.documents[("video", 14)] = document.replace(
+        f"<Format>{current}</Format>", f"<Format>{other}</Format>", 1
+    )
+    await video.async_set_item("input_signal_format", "1", other, read=False)
+    assert video.collection("input_signal_format")["1"]["value"] == other
+    with pytest.raises(SetupWriteError):
+        await video.async_set_item("input_signal_format", "5", other, read=False)

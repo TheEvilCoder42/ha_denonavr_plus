@@ -7,6 +7,7 @@ the shapes the setup UI of an AVC-X3700H uses; the values are made up.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -68,7 +69,21 @@ class FakeSetupApi:
 
     async def async_set(self, section: str, type_id: int, xml: str) -> bool:
         self.writes.append((section, type_id, xml))
+        if self.accept:
+            self._apply(section, type_id, xml)
         return self.accept
+
+    def _apply(self, section: str, type_id: int, xml: str) -> None:
+        """Take a plain field such as <HDMIControl>2</HDMIControl>, as the receiver does."""
+
+        written = re.fullmatch(r"<(\w+)>([^<]*)</\1>", xml)
+        document = self.documents.get((section, type_id))
+        if written is None or document is None:
+            return
+        tag, value = written.groups()
+        self.documents[(section, type_id)] = re.sub(
+            rf"(<{tag}(?: [^>]*)?>)[^<]*(</{tag}>)", rf"\g<1>{value}\g<2>", document, count=1
+        )
 
 
 DOCUMENTS: dict[tuple[str, int], str] = {

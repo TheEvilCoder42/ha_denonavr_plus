@@ -12,17 +12,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.components.media_player import (
-    ATTR_MEDIA_VOLUME_MUTED,
-    DOMAIN as MEDIA_PLAYER,
-    SERVICE_VOLUME_MUTE,
-)
+from homeassistant.components.media_player import DOMAIN as MEDIA_PLAYER
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from . import choices
 from .activities import zone_entity_id
+from .media_player_const import ATTR_MEDIA_VOLUME_MUTED, SERVICE_VOLUME_MUTE
 
 if TYPE_CHECKING:
     from .coordinator import DenonAvrCoordinator

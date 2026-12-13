@@ -18,12 +18,7 @@ import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from homeassistant.components.media_player import (
-    ATTR_INPUT_SOURCE,
-    DOMAIN as MEDIA_PLAYER,
-    SERVICE_SELECT_SOURCE,
-    MediaPlayerState,
-)
+from homeassistant.components.media_player import DOMAIN as MEDIA_PLAYER, MediaPlayerState
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     SERVICE_TURN_OFF,
@@ -38,6 +33,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 
 from . import choices, linked_players
+from .media_player_const import ATTR_INPUT_SOURCE, SERVICE_SELECT_SOURCE
 
 if TYPE_CHECKING:
     from .coordinator import DenonAvrConfigEntry

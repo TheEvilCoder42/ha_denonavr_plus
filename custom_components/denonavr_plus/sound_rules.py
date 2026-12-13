@@ -25,17 +25,14 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.components.media_player import (
-    ATTR_SOUND_MODE,
-    DOMAIN as MEDIA_PLAYER,
-    SERVICE_SELECT_SOUND_MODE,
-)
+from homeassistant.components.media_player import DOMAIN as MEDIA_PLAYER
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
 from .activities import zone_entity_id
 from .linked_players import wire_code
+from .media_player_const import ATTR_SOUND_MODE, SERVICE_SELECT_SOUND_MODE
 
 if TYPE_CHECKING:
     from .avr.models import AvrState
