@@ -525,6 +525,10 @@ Reading the result:
 
 ## 8. Move over from another Denon integration
 
+Coming from the official integration and wondering what you gain and what
+changes? [Switching from the official integration](MIGRATING.md) answers
+that in one page; this section has the details.
+
 A receiver set up in the official **Denon AVR Network Receivers**
 integration or in **Denon AVR** (LaserGuruGuy) is offered for the move when
 you add it, found by its address, MAC or serial number:
