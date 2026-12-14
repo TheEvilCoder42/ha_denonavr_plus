@@ -4,6 +4,14 @@ What you have to do when you update Denon AVR Plus. Versions that need
 nothing from you are not listed. What changed in each version is in the
 [release notes](../release-notes/).
 
+## From 2.1.2 to 2.1.3
+
+- **Tuner preset select** (disabled unless you enabled it): on receivers
+  that name their presets (DAB receivers such as the Marantz Cinema 60) its
+  options are now `01 MNM` instead of `01`. An automation that selects `01`
+  there has to use the new option, or play `tuner_preset/01` on the media
+  player, which does not change with the station stored on the preset.
+
 ## From 1.7.x to 1.8
 
 - **Going back**: go back to 1.7, not to 1.6. The entry is migrated to

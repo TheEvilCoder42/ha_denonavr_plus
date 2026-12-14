@@ -188,6 +188,27 @@ async def test_the_tuner_preset_is_offered_while_the_tuner_plays(
     assert telnet.sent == ["TPAN12"]
 
 
+async def test_the_tuner_presets_carry_the_names_the_receiver_gives(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """OPTPN ? names DAB presets (Marantz Cinema 60): the select shows "01 MNM"."""
+    await async_enable(hass, loaded_entry, "select_tuner_preset")
+    select = entity_id(hass, loaded_entry, "select_tuner_preset")
+    await _push(
+        hass, "PWON", "ZMON", "SITUNER", "TPAN01", "OPTPN01         MNM     ", "OPTPN14         009010"
+    )
+    state = hass.states.get(select)
+    assert state is not None and state.state == "01 MNM"
+    assert state.attributes["options"][:2] == ["01 MNM", "02"]
+    assert state.attributes["options"][13] == "14 FM 90.10 MHz"
+    telnet = FakeTelnet.instances[-1]
+    telnet.sent.clear()
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": select, "option": "14 FM 90.10 MHz"}, blocking=True
+    )
+    assert telnet.sent == ["TPAN14"]
+
+
 async def test_a_tuner_preset_switches_to_the_tuner_first(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

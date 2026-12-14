@@ -765,7 +765,11 @@ AVC‑A10H describes it as 0–15).
   to the network input (Configure → Playback); one you disabled yourself stays
   disabled.
 - **Tuner**: the preset (a select, 01–56 or A1–G8) and the FM frequency in
-  MHz (a number, to tune directly). While no zone plays the tuner both are
+  MHz (a number, to tune directly). Where the receiver names its presets,
+  each option carries the name after the number (`01 MNM`); the option then
+  changes when another station is stored on the preset, so an automation
+  that must keep working plays `tuner_preset/01` on the media player
+  instead. While no zone plays the tuner both are
   unknown; choosing a preset or a frequency then turns the main zone on and
   switches it to the tuner first, as the receiver takes tuner commands only
   then. Both start disabled: the media player already shows the station,

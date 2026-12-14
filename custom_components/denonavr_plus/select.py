@@ -663,9 +663,12 @@ class DenonAvrActivitySelect(DenonAvrEntity, RestoreEntity, SelectEntity):
 class DenonAvrTunerPreset(DenonAvrEntity, SelectEntity):
     """The tuner preset: 01-56, or A1-G8 on older receivers.
 
-    Unknown while no zone plays the tuner; choosing a preset then switches
-    the main zone to the tuner first. The receiver reports no preset names.
-    Starts disabled, like the frequency: the media player covers the tuner.
+    An option is the preset's number, followed by its name where the
+    receiver names its presets (``01 MNM``, OPTPN ?); the option of a preset
+    changes when another station is stored on it. Unknown while no zone plays
+    the tuner; choosing a preset then switches the main zone to the tuner
+    first. Starts disabled, like the frequency: the media player covers the
+    tuner.
     """
 
     _attr_entity_registry_enabled_default = False
@@ -674,21 +677,29 @@ class DenonAvrTunerPreset(DenonAvrEntity, SelectEntity):
         super().__init__(coordinator, "select_tuner_preset")
         self._attr_translation_key = "tuner_preset"
 
+    def _option(self, code: str) -> str:
+        names = self.coordinator.data.values.get("tuner_preset_names")
+        name = names.get(code) if isinstance(names, dict) else None
+        return f"{code} {name}" if name else code
+
     @property
     def options(self) -> list[str]:
-        return self.coordinator.device.tuner_preset_codes
+        return [self._option(code) for code in self.coordinator.device.tuner_preset_codes]
 
     @property
     def current_option(self) -> str | None:
         if self.coordinator.device.tuner_zone is None:
             return None
         preset = self.coordinator.data.values.get("tuner_preset")
-        return str(preset) if preset in self.options else None
+        if preset not in self.coordinator.device.tuner_preset_codes:
+            return None
+        return self._option(str(preset))
 
     @receiver_action
     async def async_select_option(self, option: str) -> None:
         device = self.coordinator.device
-        await device.async_tuner_preset(device.tuner_zone or "main", option)
+        # The number before the name.
+        await device.async_tuner_preset(device.tuner_zone or "main", option.split(" ", 1)[0])
 
 
 class DenonAvrEqSpeakerSelection(DenonAvrEntity, SelectEntity):

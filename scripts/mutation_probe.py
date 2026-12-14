@@ -756,6 +756,20 @@ MUTATIONS: tuple[Mutation, ...] = (
         ("tests/test_avr_setup_page.py",),
     ),
     Mutation(
+        "D80", "the tuner preset select shows numbers only where the receiver names its presets",
+        "select.py",
+        "        return f\"{code} {name}\" if name else code\n",
+        "        return code\n",
+        ("tests/test_select.py",),
+    ),
+    Mutation(
+        "D81", "a named tuner preset option is sent with its name",
+        "select.py",
+        "option.split(\" \", 1)[0])\n",
+        "option)\n",
+        ("tests/test_select.py",),
+    ),
+    Mutation(
         "D10", "the communication log holds only five minutes of tests",
         "avr/transport/telnet.py",
         "LOG_LINES = 1500",
