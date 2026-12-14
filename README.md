@@ -1,8 +1,8 @@
 # Denon AVR Plus
 
+[![Marketplace](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Default-blue.svg)](https://github.com/hacs/default)
 [![Version](https://img.shields.io/badge/Version-2.1.3-brightgreen.svg)](https://github.com/johnnyh1975/ha_denonavr_plus/releases)
 [![HA Version](https://img.shields.io/badge/HA-2026.8%2B-blue.svg)](https://www.home-assistant.io/)
-[![Marketplace custom repository](https://img.shields.io/badge/Marketplace-custom%20repository-41BDF5.svg)](#installation)
 [![Quality Scale](https://img.shields.io/badge/Quality%20Scale-Platinum-blueviolet.svg)](https://www.home-assistant.io/docs/quality_scale/)
 [![Local Push](https://img.shields.io/badge/IoT%20Class-Local%20Push-green.svg)](https://www.home-assistant.io/blog/2016/02/12/classifying-the-internet-of-things/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -11,16 +11,22 @@
 [![Typing](https://github.com/johnnyh1975/ha_denonavr_plus/actions/workflows/typing.yml/badge.svg)](https://github.com/johnnyh1975/ha_denonavr_plus/actions/workflows/typing.yml)
 [![Downloads](https://img.shields.io/github/downloads/johnnyh1975/ha_denonavr_plus/total?label=downloads)](https://github.com/johnnyh1975/ha_denonavr_plus/releases)
 
-**Your Denon or Marantz receiver in Home Assistant, completely.** Zones as
-their own devices, sources and sound modes the way the receiver offers them,
-Audyssey, speaker setup, video and graphic EQ, now playing over HEOS and from
-the devices on its inputs, and live updates over the local network.
+**Your Denon or Marantz receiver in Home Assistant, completely: the receiver
+and its HEOS in one integration.** Zones as their own devices, sources and
+sound modes the way the receiver offers them, Audyssey, speaker setup, video
+and graphic EQ, now playing over HEOS and from the devices on its inputs, and
+live updates over the local network.
+
+[![Open your Home Assistant instance and show Denon AVR Plus in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=johnnyh1975&repository=ha_denonavr_plus&category=integration)
 
 ![A dashboard with the receiver, its quick selects and zone 2](https://raw.githubusercontent.com/johnnyh1975/ha_denonavr_plus/main/docs/images/guide/dashboard.png)
 
+**Already using the official Denon AVR integration?** Denon AVR Plus takes
+the receiver over with its entity IDs, areas and history, and gives it back
+with one click: [move over](docs/USER_GUIDE.md#8-move-over-from-another-denon-integration).
+
 **[Install](#installation)** · **[User guide](docs/USER_GUIDE.md)** ·
-**[Reference](docs/REFERENCE.md)** ·
-**[Moving over from the official integration](docs/USER_GUIDE.md#8-move-over-from-another-denon-integration)**
+**[Reference](docs/REFERENCE.md)** · **[Compared with the official integrations](#compared-with-the-official-integrations)**
 
 ## Why Denon AVR Plus
 
@@ -62,15 +68,18 @@ the devices on its inputs, and live updates over the local network.
 <img src="https://raw.githubusercontent.com/johnnyh1975/ha_denonavr_plus/main/docs/images/guide/zone-in-its-room.png" alt="Zone 2 in the room its name on the receiver gives" width="49%">
 </p>
 
-## Compared with the official integration
+## Compared with the official integrations
 
-Home Assistant ships **Denon AVR Network Receivers** (`denonavr`). Both can
-be installed; only one should control a receiver at a time. As of November
-2026 (Home Assistant core, `denonavr` library 1.3.3):
+Home Assistant ships two integrations for these receivers: **Denon AVR
+Network Receivers** (`denonavr`) for the receiver, and **Denon HEOS**
+(`heos`) for what it plays over HEOS. Denon AVR Plus does both for the
+receiver. Both official ones can stay installed; only one integration
+should control a receiver at a time. As of November 2026 (Home Assistant
+core, `denonavr` library 1.3.3):
 
 | | Official `denonavr` | Denon AVR Plus |
 |---|---|---|
-| **Installation** | Built in | Marketplace custom repository (HACS before 2026.11) |
+| **Installation** | Built in | Marketplace default catalog (HACS before 2026.11) |
 | **Maintained by** | Home Assistant core maintainers, in every release | One maintainer, community project |
 | **Receivers** | Denon and Marantz network receivers, including models before 2016 | HEOS generation (2016 and later); older models with fewer settings |
 | **Connection** | HTTP poll every 10 s; telnet push optional (on for new setups) | Telnet push always; HTTP for discovery, a check and as fallback |
@@ -97,6 +106,26 @@ be installed; only one should control a receiver at a time. As of November
 Not every function is equally proven: some commands come from the `denonavr`
 library's documentation and are not yet tried on a receiver; the
 [reference](docs/REFERENCE.md) says which.
+
+### And the HEOS integration
+
+**Denon HEOS** (`heos`) is one hub for every HEOS device in the home: a
+media player each for the receiver, Denon Home speakers and other HEOS
+players, signed in to a HEOS account. Denon AVR Plus has HEOS built in for
+the receiver itself:
+
+| | Official `heos` | Denon AVR Plus |
+|---|---|---|
+| **Covers** | Every HEOS device in the home | The receiver (and its zones) |
+| **Now playing** | Title, artist, album, cover, position | The same, on the zone's own media player, next to its input, volume and sound mode |
+| **Repeat, shuffle, queue** | Yes | Yes |
+| **HEOS favorites and playlists** | Signed in to a HEOS account | Signed in to a HEOS account, in the receiver's source list and media browser |
+| **Groups** | Groups of HEOS devices | Zone 2 joining the main zone; groups with other HEOS speakers stay with `heos` |
+| **Text to speech, announcements** | Play a URL | Announcements that turn the zone on, set the volume and put the input back |
+
+Keep `heos` for HEOS speakers and groups across them; Denon AVR Plus does
+not replace it there. For the receiver, its media player in `heos` and the
+one here show the same; one is enough.
 
 **Which one fits?** The official integration, if a media player per zone is
 all you need, if you prefer what comes built in, or for a receiver from
@@ -125,21 +154,23 @@ and share the result.
 
 ## Installation
 
+[![Open your Home Assistant instance and show Denon AVR Plus in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=johnnyh1975&repository=ha_denonavr_plus&category=integration)
+
 **Home Assistant 2026.11 and newer** (the Marketplace replaced HACS):
 
-1. As an administrator, open Settings → **Marketplace** → **Add from link**
-   and enter `johnnyh1975/ha_denonavr_plus`. Adding a repository that is not
-   in the catalog needs a GitHub connection; the dialog asks for it.
-2. Open **Denon AVR Plus** → **Install**. If Home Assistant asks for a
+1. As an administrator, open Settings → **Marketplace**, search for
+   **Denon AVR Plus** and choose **Install**. If Home Assistant asks for a
    restart, restart it from the repair under Settings → System → Repairs.
-3. Add the receiver: it usually shows up under Settings → Devices & services
+2. Add the receiver: it usually shows up under Settings → Devices & services
    → **Discovered**.
 
-**Home Assistant 2026.8 to 2026.10:** in [HACS](https://hacs.xyz/), add this
-repository as a [custom repository](https://hacs.xyz/docs/faq/custom_repositories),
-category **Integration**, install **Denon AVR Plus** and restart. An existing
-HACS installation moves to the Marketplace by itself when you update to
-2026.11.
+If the search does not find it, open Settings → **Marketplace** → **Add from
+link** and enter `johnnyh1975/ha_denonavr_plus` (the dialog may ask for a
+GitHub connection).
+
+**Home Assistant 2026.8 to 2026.10:** in [HACS](https://hacs.xyz/), search
+for **Denon AVR Plus**, install it and restart. An existing HACS
+installation moves to the Marketplace by itself when you update to 2026.11.
 
 Without either, copy `custom_components/denonavr_plus` into your
 configuration's `custom_components` folder and restart.
@@ -172,6 +203,15 @@ across VLANs, ports 23 and 8080 open
 | [Contributing](CONTRIBUTING.md) | You test a receiver model, report a problem or change code. |
 | [Release notes](release-notes/) | You want to know what changed in a version. |
 | [Protocol](docs/protocol/README.md) | You want to know how the receivers talk, per generation. |
+
+## More integrations
+
+By the same maintainer, also in the Marketplace:
+
+- **[Roomba+](https://github.com/johnnyh1975/ha_roomba_plus)**: iRobot Roomba and Braava, locally, with a live map, rooms and mission history.
+- **[Storage Manager](https://github.com/johnnyh1975/ha_storage-manager)**: shows what fills Home Assistant's disk and frees space, with a preview before anything is deleted.
+- **[Sophos Firewall](https://github.com/johnnyh1975/ha_sophos_fw)**: a Sophos firewall's interfaces, rules, VPN and services, locally.
+- **[profi-air](https://github.com/johnnyh1975/ha_profiair)**: the profi-air ventilation units of Fränkische Rohrwerke, locally.
 
 ## Origin
 
