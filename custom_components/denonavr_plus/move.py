@@ -12,9 +12,13 @@ receiver is found by its address, MAC or serial number:
    - `denon_avr` used the same unique ids, so the counterparts are found by
      them; `denonavr` has only media players (`<id>-Main`, `-Zone2`,
      `-Zone3`).
-3. From `denonavr`, the volume scale option of the official integration is
-   switched on, so `volume_set` levels sound the same.
-4. What automations and scripts use that is not here any more is listed in
+3. The receiver's device here takes the area and the name the user gave the
+   old device, unless it has its own: entities usually follow the area of
+   their device, and are found by it in voice commands.
+4. From `denonavr`, the volume scale option of the official integration is
+   switched on, so `volume_set` levels sound the same, and a zone that was
+   off there (its options `zone2`, `zone3`) is disabled here too.
+5. What automations and scripts use that is not here any more is listed in
    a repair (move_check.py).
 
 Everything handed over is kept in .storage, so the move can be undone from
@@ -66,6 +70,8 @@ ISSUE_CHECK = "move_check"
 
 #: The official integration's zones and the keys of the media players here.
 _OFFICIAL_ZONES = {"Main": "media_player_main", "Zone2": "media_player_zone2", "Zone3": "media_player_zone3"}
+#: The official integration's options that switch a zone on (default off).
+_OFFICIAL_ZONE_OPTIONS = {"zone2": "media_player_zone2", "zone3": "media_player_zone3"}
 #: Keys of the entities that replace attributes and sound modes of `denonavr`.
 _SOUND_MODE_SENSOR = "sensor_sound_mode"
 _DYNAMIC_EQ_SWITCH = "switch_dynamic_eq"
@@ -86,6 +92,8 @@ class Moved:
     title: str
     entities: list[dict[str, Any]] = field(default_factory=list)
     official_scale: bool = False
+    #: Zone devices disabled because the zone was off in `denonavr`.
+    disabled_devices: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -94,6 +102,7 @@ class Moved:
             "title": self.title,
             "entities": self.entities,
             "official_scale": self.official_scale,
+            "disabled_devices": self.disabled_devices,
         }
 
 
@@ -193,7 +202,13 @@ async def async_move(
     await async_disable(hass, old)
     registry = er.async_get(hass)
     moved = Moved(old.domain, old.entry_id, old.title)
+    ours = {_key(item.unique_id): item for item in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    main = ours.get(_OFFICIAL_ZONES["Main"])
+    if old.domain == OFFICIAL:
+        moved.disabled_devices = _disable_zones_off_there(hass, old, ours)
     for item, counterpart in pairs(hass, entry, old):
+        if main is not None and counterpart.device_id == main.device_id:
+            _carry_device(hass, item.device_id, main.device_id)
         moved.entities.append(
             {
                 "entity_id": item.entity_id,
@@ -224,6 +239,7 @@ async def async_move(
             record["title"],
             list(record["entities"]),
             bool(record.get("official_scale")),
+            list(record.get("disabled_devices", [])),
         )
     if (coordinator := getattr(entry, "runtime_data", None)) is not None:
         pending = [item for item in coordinator.markers.get(OPT_MOVE_PENDING, []) if item != old.entry_id]
@@ -245,6 +261,54 @@ async def async_move(
     if reload:
         hass.config_entries.async_schedule_reload(entry.entry_id)
     return moved
+
+
+def _carry_device(hass: HomeAssistant, old_device_id: str | None, our_device_id: str | None) -> None:
+    """The old device's area and user-given name, for the receiver's device here.
+
+    Only where this one has none of its own. Kept when the move is undone:
+    nothing the user set disappears.
+    """
+
+    devices = dr.async_get(hass)
+    old = devices.async_get(old_device_id or "")
+    ours = devices.async_get(our_device_id or "")
+    if old is None or ours is None:
+        return
+    changes: dict[str, Any] = {}
+    if ours.area_id is None and old.area_id:
+        changes["area_id"] = old.area_id
+    if ours.name_by_user is None and old.name_by_user:
+        changes["name_by_user"] = old.name_by_user
+    if changes:
+        devices.async_update_device(ours.id, **changes)
+
+
+def _disable_zones_off_there(
+    hass: HomeAssistant, old: ConfigEntry, ours: dict[str, er.RegistryEntry]
+) -> list[str]:
+    """Disable the zone devices of zones `denonavr` had off; their ids.
+
+    A zone is off there when its option is not on and it has no entity
+    there (entries from before the options were made have none).
+    """
+
+    registry = er.async_get(hass)
+    devices = dr.async_get(hass)
+    theirs = {item.unique_id.rsplit("-", 1)[-1] for item in er.async_entries_for_config_entry(registry, old.entry_id)}
+    disabled = []
+    for option, key in _OFFICIAL_ZONE_OPTIONS.items():
+        zone = ours.get(key)
+        if old.options.get(option) or zone is None or zone.device_id is None:
+            continue
+        if option.capitalize() in theirs:
+            continue
+        device = devices.async_get(zone.device_id)
+        if device is None or device.disabled_by is not None:
+            continue
+        devices.async_update_device(device.id, disabled_by=dr.DeviceEntryDisabler.USER)
+        disabled.append(device.id)
+    return disabled
 
 
 async def async_run_pending(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> None:
@@ -284,9 +348,14 @@ async def async_move_back(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> No
     """Undo every move: this entry off, the entities back, the old entries on."""
 
     moves = await async_moved(hass, entry.entry_id)
-    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
     registry = er.async_get(hass)
     devices = dr.async_get(hass)
+    # Zones it disabled, enabled before the entry goes off: they then follow
+    # the entry when it is enabled again.
+    for device_id in (device_id for move in moves for device_id in move.get("disabled_devices", [])):
+        if devices.async_get(device_id) is not None:
+            devices.async_update_device(device_id, disabled_by=None)
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
     for move in moves:
         old = hass.config_entries.async_get_entry(move["entry_id"])
         if old is None:
