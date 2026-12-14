@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
@@ -296,3 +297,98 @@ async def test_a_reload_during_the_pending_move_keeps_the_undo_record(
     record = hass_storage[f"{DOMAIN}.{entry.entry_id}.move"]["data"]["moves"]
     assert [len(item["entities"]) for item in record] == [1]
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+def _official_device(hass: HomeAssistant, old: MockConfigEntry, **changes: Any) -> str:
+    """The official integration's device, with the main zone's player on it."""
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=old.entry_id, identifiers={(move.OFFICIAL, str(old.unique_id))}
+    )
+    devices.async_update_device(device.id, **changes)
+    er.async_get(hass).async_update_entity("media_player.wohnzimmer", device_id=device.id)
+    return device.id
+
+
+def _device_of(hass: HomeAssistant, entry: MockConfigEntry, key: str) -> dr.DeviceEntry:
+    device = dr.async_get(hass).async_get(str(_ours(hass, entry)[key].device_id))
+    assert device is not None
+    return device
+
+
+async def test_the_receiver_takes_the_room_and_name_of_the_old_device(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """The entity follows its device's area: the area set on the old device."""
+    old = _official(hass, options={"zone2": True})
+    room = ar.async_get(hass).async_create("Wohnzimmer")
+    _official_device(hass, old, area_id=room.id, name_by_user="Receiver Wohnzimmer")
+    zone2 = _device_of(hass, loaded_entry, "media_player_zone2")
+
+    await _move(hass, loaded_entry, old)
+
+    main = _device_of(hass, loaded_entry, "media_player_main")
+    assert (main.area_id, main.name_by_user) == (room.id, "Receiver Wohnzimmer")
+    item = er.async_get(hass).async_get("media_player.wohnzimmer")
+    assert item is not None and item.device_id == main.id
+    # Zone 2 is in another room as a rule: not given the main zone's.
+    assert dr.async_get(hass).async_get(zone2.id).area_id is None  # type: ignore[union-attr]
+
+
+async def test_a_room_of_its_own_is_kept(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    old = _official(hass, options={"zone2": True})
+    rooms = ar.async_get(hass)
+    old_room, own_room = rooms.async_create("Wohnzimmer"), rooms.async_create("Kino")
+    _official_device(hass, old, area_id=old_room.id)
+    main = _device_of(hass, loaded_entry, "media_player_main")
+    dr.async_get(hass).async_update_device(main.id, area_id=own_room.id)
+
+    await _move(hass, loaded_entry, old)
+
+    assert _device_of(hass, loaded_entry, "media_player_main").area_id == own_room.id
+
+
+async def test_a_zone_off_in_the_official_integration_is_off_here_until_undone(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    old = _official(hass, options={"zone2": False})
+    zone2 = _device_of(hass, loaded_entry, "media_player_zone2")
+
+    moved = await _move(hass, loaded_entry, old)
+
+    devices = dr.async_get(hass)
+    assert devices.async_get(zone2.id).disabled_by is dr.DeviceEntryDisabler.USER  # type: ignore[union-attr]
+    assert moved.disabled_devices == [zone2.id]
+
+    await move.async_move_back(hass, loaded_entry)
+    await hass.async_block_till_done()
+    # Off with the entry, no longer by the move: on again with the entry.
+    assert devices.async_get(zone2.id).disabled_by is dr.DeviceEntryDisabler.CONFIG_ENTRY  # type: ignore[union-attr]
+
+
+async def test_a_zone_on_there_stays_on(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
+    old = _official(hass, options={"zone2": True})
+    zone2 = _device_of(hass, loaded_entry, "media_player_zone2")
+
+    moved = await _move(hass, loaded_entry, old)
+
+    assert dr.async_get(hass).async_get(zone2.id).disabled_by is None  # type: ignore[union-attr]
+    assert moved.disabled_devices == []
+
+
+async def test_a_zone_with_an_entity_there_stays_on_without_its_option(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Entries from before the zone options have entities but no options."""
+    old = _official(hass)
+    er.async_get(hass).async_get_or_create(
+        "media_player", move.OFFICIAL, f"{old.unique_id}-Zone2", config_entry=old
+    )
+    zone2 = _device_of(hass, loaded_entry, "media_player_zone2")
+
+    moved = await _move(hass, loaded_entry, old)
+
+    assert dr.async_get(hass).async_get(zone2.id).disabled_by is None  # type: ignore[union-attr]
+    assert moved.disabled_devices == []

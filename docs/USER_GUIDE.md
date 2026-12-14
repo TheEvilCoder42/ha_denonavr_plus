@@ -539,8 +539,13 @@ you add it, found by its address, MAC or serial number:
   history: dashboards, automations and the history graphs go on as before.
   From the official integration these are the zones' media players; from
   Denon AVR every entity Denon AVR Plus still has.
+- The receiver's device here takes the **room and the name** you gave the
+  old device, unless you gave it its own already; the entities follow its
+  room as before.
 - From the official integration, the volume scale of the official
-  integration is switched on, so `volume_set` levels sound the same.
+  integration is switched on, so `volume_set` levels sound the same, and a
+  zone you had left off there (its options *Zone 2*, *Zone 3*) is disabled
+  here as well. Enable it on its device page when you want it.
 
 Chose *Set up separately*, or added Denon AVR Plus earlier? While the other
 integration still runs the receiver, a repair offers the move.
