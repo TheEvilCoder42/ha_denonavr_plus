@@ -21,9 +21,9 @@ live updates over the local network.
 
 ![A dashboard with the receiver, its quick selects and zone 2](https://raw.githubusercontent.com/johnnyh1975/ha_denonavr_plus/main/docs/images/guide/dashboard.png)
 
-**Already using the official Denon AVR integration?** Denon AVR Plus takes
-the receiver over with its entity IDs, areas and history, and gives it back
-with one click: [move over](docs/USER_GUIDE.md#8-move-over-from-another-denon-integration).
+**Already using the official Denon AVR Network Receivers integration?**
+Denon AVR Plus takes the receiver over with its entity IDs, rooms and
+history, and gives it back with one click: [move over](docs/USER_GUIDE.md#8-move-over-from-another-denon-integration).
 
 **[Install](#installation)** · **[User guide](docs/USER_GUIDE.md)** ·
 **[Reference](docs/REFERENCE.md)** · **[Compared with the official integrations](#compared-with-the-official-integrations)**
@@ -73,8 +73,9 @@ with one click: [move over](docs/USER_GUIDE.md#8-move-over-from-another-denon-in
 Home Assistant ships two integrations for these receivers: **Denon AVR
 Network Receivers** (`denonavr`) for the receiver, and **Denon HEOS**
 (`heos`) for what it plays over HEOS. Denon AVR Plus does both for the
-receiver. Both official ones can stay installed; only one integration
-should control a receiver at a time. As of November 2026 (Home Assistant
+receiver. Both official ones can stay installed. The receiver takes one
+control connection, so only one of `denonavr` and Denon AVR Plus should
+control it at a time; HEOS takes several connections. As of November 2026 (Home Assistant
 core, `denonavr` library 1.3.3):
 
 | | Official `denonavr` | Denon AVR Plus |
@@ -118,8 +119,8 @@ the receiver itself:
 |---|---|---|
 | **Covers** | Every HEOS device in the home | The receiver (and its zones) |
 | **Now playing** | Title, artist, album, cover, position | The same, on the zone's own media player, next to its input, volume and sound mode |
-| **Repeat, shuffle, queue** | Yes | Yes |
-| **HEOS favorites and playlists** | Signed in to a HEOS account | Signed in to a HEOS account, in the receiver's source list and media browser |
+| **Repeat, shuffle, queue** | Yes | Yes, on the main zone's player |
+| **HEOS favorites and playlists** | In the source list and media browser; signs in to a HEOS account itself | Of the account the receiver is signed in to (in the HEOS app), in the main zone's source list and media browser |
 | **Groups** | Groups of HEOS devices | Zone 2 joining the main zone; groups with other HEOS speakers stay with `heos` |
 | **Text to speech, announcements** | Play a URL | Announcements that turn the zone on, set the volume and put the input back |
 
@@ -208,7 +209,7 @@ across VLANs, ports 23 and 8080 open
 
 By the same maintainer, also in the Marketplace:
 
-- **[Roomba+](https://github.com/johnnyh1975/ha_roomba_plus)**: iRobot Roomba and Braava, locally, with a live map, rooms and mission history.
+- **[Roomba+](https://github.com/johnnyh1975/ha_roomba_plus)**: iRobot Roomba and Braava with a live map, rooms and mission history.
 - **[Storage Manager](https://github.com/johnnyh1975/ha_storage-manager)**: shows what fills Home Assistant's disk and frees space, with a preview before anything is deleted.
 - **[Sophos Firewall](https://github.com/johnnyh1975/ha_sophos_fw)**: a Sophos firewall's interfaces, rules, VPN and services, locally.
 - **[profi-air](https://github.com/johnnyh1975/ha_profiair)**: the profi-air ventilation units of Fränkische Rohrwerke, locally.

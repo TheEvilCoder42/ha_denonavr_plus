@@ -204,11 +204,22 @@ async def async_move(
     moved = Moved(old.domain, old.entry_id, old.title)
     ours = {_key(item.unique_id): item for item in er.async_entries_for_config_entry(registry, entry.entry_id)}
     main = ours.get(_OFFICIAL_ZONES["Main"])
-    if old.domain == OFFICIAL:
-        moved.disabled_devices = _disable_zones_off_there(hass, old, ours)
+    devices = dr.async_get(hass)
+    # Before the entities leave the old entry: they tell its zones.
+    zones_off = _zones_off_there(hass, old, ours) if old.domain == OFFICIAL else []
     for item, counterpart in pairs(hass, entry, old):
-        if main is not None and counterpart.device_id == main.device_id:
+        if main is not None and counterpart.unique_id == main.unique_id:
+            # The receiver's device: from the old device of the main zone's player.
             _carry_device(hass, item.device_id, main.device_id)
+        elif item.area_id is None and (zone := devices.async_get(counterpart.device_id or "")):
+            # Both old integrations put every zone's player on one device;
+            # here a zone has its own. A player without a room of its own
+            # showed in the old device's room: its zone's device takes that
+            # room, unless it has one (Home Assistant lets a player without
+            # a name of its own have no room of its own).
+            old_device = devices.async_get(item.device_id or "")
+            if old_device is not None and old_device.area_id and zone.area_id is None:
+                devices.async_update_device(zone.id, area_id=old_device.area_id)
         moved.entities.append(
             {
                 "entity_id": item.entity_id,
@@ -241,6 +252,9 @@ async def async_move(
             bool(record.get("official_scale")),
             list(record.get("disabled_devices", [])),
         )
+    for device_id in zones_off:
+        devices.async_update_device(device_id, disabled_by=dr.DeviceEntryDisabler.USER)
+    moved.disabled_devices = zones_off
     if (coordinator := getattr(entry, "runtime_data", None)) is not None:
         pending = [item for item in coordinator.markers.get(OPT_MOVE_PENDING, []) if item != old.entry_id]
         if pending:
@@ -284,31 +298,31 @@ def _carry_device(hass: HomeAssistant, old_device_id: str | None, our_device_id:
         devices.async_update_device(ours.id, **changes)
 
 
-def _disable_zones_off_there(
+def _zones_off_there(
     hass: HomeAssistant, old: ConfigEntry, ours: dict[str, er.RegistryEntry]
 ) -> list[str]:
-    """Disable the zone devices of zones `denonavr` had off; their ids.
+    """The zone devices here of zones `denonavr` had off, not disabled already.
 
-    A zone is off there when its option is not on and it has no entity
-    there (entries from before the options were made have none).
+    A zone is off there when its option is off; without the option
+    (entries from before the options were made), when it has no entity
+    there. `denonavr` removes the entities of zones that are off when it
+    unloads, so for a loaded entry the option decides.
     """
 
     registry = er.async_get(hass)
     devices = dr.async_get(hass)
     theirs = {item.unique_id.rsplit("-", 1)[-1] for item in er.async_entries_for_config_entry(registry, old.entry_id)}
-    disabled = []
+    found = []
     for option, key in _OFFICIAL_ZONE_OPTIONS.items():
         zone = ours.get(key)
-        if old.options.get(option) or zone is None or zone.device_id is None:
-            continue
-        if option.capitalize() in theirs:
+        on = bool(old.options[option]) if option in old.options else option.capitalize() in theirs
+        if on or zone is None or zone.device_id is None:
             continue
         device = devices.async_get(zone.device_id)
         if device is None or device.disabled_by is not None:
             continue
-        devices.async_update_device(device.id, disabled_by=dr.DeviceEntryDisabler.USER)
-        disabled.append(device.id)
-    return disabled
+        found.append(device.id)
+    return found
 
 
 async def async_run_pending(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> None:
