@@ -475,6 +475,79 @@ async def test_a_receiver_with_cv_levels_only_is_ready_without_the_timeout(
     assert asyncio.get_running_loop().time() - started < 1.0
 
 
+@pytest.mark.assumed(
+    "that SIBT selects the Bluetooth input comes from the protocol tables and the "
+    "denonavr library; selecting Bluetooth on an AVR-X2600H or X3400H settles it"
+)
+def test_bluetooth_is_offered_where_the_source_lists_leave_it_out() -> None:
+    """Deviceinfo lists Bluetooth; SSFUN and SSSOD do not name BT (issue #13).
+
+    As recorded on the AVR-X2600H, X2700H and X3600H (tests/fixtures).
+    """
+    from custom_components.denonavr_plus.avr import DenonAvrDevice
+    from custom_components.denonavr_plus.avr.models import SourceDescriptor
+
+    device = DenonAvrDevice(AsyncMock(), "192.0.2.10")
+    # Without Bluetooth in the Deviceinfo list, nothing is added.
+    device.discovery.sources = [SourceDescriptor(code="CD", name="CD")]
+    device._add_bluetooth_source()
+    assert [source.code for source in device.discovery.sources] == ["CD"]
+
+    device._fallback_sources = [
+        SourceDescriptor(code="CD", name="CD"),
+        SourceDescriptor(code="Bluetooth", name="Bluetooth"),
+    ]
+    device._add_bluetooth_source()
+    device._add_bluetooth_source()
+    assert [(source.code, source.name) for source in device.discovery.sources] == [
+        ("CD", "CD"),
+        ("BT", "Bluetooth"),
+    ]
+
+    # Without a list from the receiver the Deviceinfo list stands in whole.
+    device.discovery.sources = []
+    device._add_bluetooth_source()
+    assert device.discovery.sources == []
+
+
+async def test_a_receiver_listing_its_inputs_gets_bluetooth_too(
+    hass: HomeAssistant, receiver_network: Any
+) -> None:
+    """The recorded AVC-X3700H Deviceinfo lists Bluetooth; SSFUN names DVD and CD."""
+    from .fakes import HOST
+
+    with patch("custom_components.denonavr_plus.avr.discovery.async_probe", x2000_answering):
+        entry = MockConfigEntry(
+            domain=DOMAIN, data={CONF_HOST: HOST}, minor_version=CONFIG_MINOR_VERSION
+        )
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    codes = [source.code for source in entry.runtime_data.device.discovery.sources]
+    assert {"DVD", "CD", "BT"} <= set(codes)
+    assert "Bluetooth" not in codes
+
+
+def test_a_start_from_an_older_snapshot_offers_bluetooth() -> None:
+    from custom_components.denonavr_plus.avr import DenonAvrDevice
+    from custom_components.denonavr_plus.avr.discovery import LAYOUT_VERSION
+    from custom_components.denonavr_plus.avr.models import DeviceInfo, KnownAnswers, SourceDescriptor
+
+    device = DenonAvrDevice(AsyncMock(), "192.0.2.10")
+    device.discovery.device = DeviceInfo(model_name="AVR-X3400H")
+    device._fallback_sources = [SourceDescriptor(code="Bluetooth", name="Bluetooth")]
+    queries = frozenset(spec.query for spec in device._answer_gated_controls() if spec.query)
+    snapshot = {
+        "layout_version": LAYOUT_VERSION,
+        "device": {"model_name": "AVR-X3400H"},
+        "sources": [{"code": "CD", "name": "CD"}],
+        "configured_channels": ["FL", "FR"],
+    }
+
+    assert device._restore_layout(snapshot, [KnownAnswers("AVR-X3400H", None, queries, frozenset())])
+    assert [source.code for source in device.discovery.sources] == ["CD", "BT"]
+
+
 def test_the_layout_comes_from_the_snapshot_only_when_it_fits() -> None:
     from custom_components.denonavr_plus.avr import DenonAvrDevice
     from custom_components.denonavr_plus.avr.discovery import LAYOUT_VERSION

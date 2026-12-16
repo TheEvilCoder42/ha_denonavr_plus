@@ -828,8 +828,8 @@ MUTATIONS: tuple[Mutation, ...] = (
     Mutation(
         "D113", "a name given to the receiver here is replaced (review of #9)",
         "move.py",
-        "    if ours.name_by_user is None and old.name_by_user:\n",
-        "    if old.name_by_user:\n",
+        "    if ours.name_by_user is None and shown and shown != ours.name:\n",
+        "    if shown and shown != ours.name:\n",
         ("tests/test_move.py",),
     ),
     Mutation(
@@ -859,6 +859,27 @@ MUTATIONS: tuple[Mutation, ...] = (
         "            list(record.get(\"disabled_devices\", [])),\n",
         "            [],\n",
         ("tests/test_move.py",),
+    ),
+    Mutation(
+        "D118", "the receiver's own name of the old device is not carried (issue #13)",
+        "move.py",
+        "    shown = old.name_by_user or old.name\n",
+        "    shown = old.name_by_user\n",
+        ("tests/test_move.py",),
+    ),
+    Mutation(
+        "D119", "Bluetooth left out of the inputs SSFUN lists (issue #13)",
+        "avr/discovery.py",
+        "        self._add_network_source()\n        self._add_bluetooth_source()\n",
+        "        self._add_network_source()\n",
+        ("tests/test_avr_discovery.py",),
+    ),
+    Mutation(
+        "D120", "a start from an older snapshot still without Bluetooth (issue #13)",
+        "avr/discovery.py",
+        "        self.preload_discovery(snapshot)\n        # A snapshot from before the Bluetooth input was added to the list.\n        self._add_bluetooth_source()\n",
+        "        self.preload_discovery(snapshot)\n",
+        ("tests/test_avr_discovery.py",),
     ),
     Mutation(
         "D10", "the communication log holds only five minutes of tests",

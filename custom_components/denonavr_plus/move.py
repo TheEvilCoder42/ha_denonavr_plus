@@ -12,9 +12,10 @@ receiver is found by its address, MAC or serial number:
    - `denon_avr` used the same unique ids, so the counterparts are found by
      them; `denonavr` has only media players (`<id>-Main`, `-Zone2`,
      `-Zone3`).
-3. The receiver's device here takes the area and the name the user gave the
-   old device, unless it has its own: entities usually follow the area of
-   their device, and are found by it in voice commands.
+3. The receiver's device here takes the area and the name of the old device
+   (the user's, or else the receiver's friendly name), unless it has its
+   own: entities usually follow the area of their device, are found by it in
+   voice commands, and the players show its name.
 4. From `denonavr`, the volume scale option of the official integration is
    switched on, so `volume_set` levels sound the same, and a zone that was
    off there (its options `zone2`, `zone3`) is disabled here too.
@@ -278,10 +279,13 @@ async def async_move(
 
 
 def _carry_device(hass: HomeAssistant, old_device_id: str | None, our_device_id: str | None) -> None:
-    """The old device's area and user-given name, for the receiver's device here.
+    """The old device's area and name, for the receiver's device here.
 
-    Only where this one has none of its own. Kept when the move is undone:
-    nothing the user set disappears.
+    Only where this one has none of its own. The name is the one the old
+    device showed: the user's, or else its own. `denonavr` names the device
+    after the receiver's friendly name (set in the HEOS app), this
+    integration after the model; the players show the device's name.
+    Kept when the move is undone: nothing the user saw disappears.
     """
 
     devices = dr.async_get(hass)
@@ -292,8 +296,9 @@ def _carry_device(hass: HomeAssistant, old_device_id: str | None, our_device_id:
     changes: dict[str, Any] = {}
     if ours.area_id is None and old.area_id:
         changes["area_id"] = old.area_id
-    if ours.name_by_user is None and old.name_by_user:
-        changes["name_by_user"] = old.name_by_user
+    shown = old.name_by_user or old.name
+    if ours.name_by_user is None and shown and shown != ours.name:
+        changes["name_by_user"] = shown
     if changes:
         devices.async_update_device(ours.id, **changes)
 

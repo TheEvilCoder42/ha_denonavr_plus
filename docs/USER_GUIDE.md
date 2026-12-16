@@ -543,9 +543,11 @@ you add it, found by its address, MAC or serial number:
   history: dashboards, automations and the history graphs go on as before.
   From the official integration these are the zones' media players; from
   Denon AVR every entity Denon AVR Plus still has.
-- The receiver's device here takes the **room and the name** you gave the
-  old device, unless it has a room or a name already (it may have taken a
-  room from its own name); the entities follow its room as before. The old
+- The receiver's device here takes the **room and the name** of the old
+  device, the name you gave it or else the receiver's own name from the
+  HEOS app, unless it has a room or a name already (it may have taken a
+  room from its own name); the entities follow its room as before, and the
+  players show its name. The old
   integrations keep every zone's player on that one device; here a zone has
   a device of its own, which takes the old device's room unless it has one.
 - From the official integration, the volume scale of the official
