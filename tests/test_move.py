@@ -338,6 +338,35 @@ async def test_the_receiver_takes_the_room_and_name_of_the_old_device(
     assert dr.async_get(hass).async_get(zone2.id).area_id is None  # type: ignore[union-attr]
 
 
+async def test_the_receiver_takes_the_name_the_old_device_showed(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """`denonavr` names its device after the receiver's friendly name (issue #13).
+
+    The user had not renamed it, yet the player showed that name; here the
+    device is named after the model.
+    """
+    old = _official(hass, options={"zone2": True})
+    _official_device(hass, old, name="Living Room Receiver")
+
+    await _move(hass, loaded_entry, old)
+
+    main = _device_of(hass, loaded_entry, "media_player_main")
+    assert main.name_by_user == "Living Room Receiver"
+
+
+async def test_a_name_like_ours_is_not_given_as_the_users(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    old = _official(hass, options={"zone2": True})
+    main = _device_of(hass, loaded_entry, "media_player_main")
+    _official_device(hass, old, name=main.name)
+
+    await _move(hass, loaded_entry, old)
+
+    assert _device_of(hass, loaded_entry, "media_player_main").name_by_user is None
+
+
 async def test_a_room_of_its_own_is_kept(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

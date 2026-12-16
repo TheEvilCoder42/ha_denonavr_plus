@@ -339,6 +339,7 @@ class DiscoveryMixin(DeviceBase):
             self._timed("introspection", self._async_probe_introspection()),
         )
         self._add_network_source()
+        self._add_bluetooth_source()
         specs = self._answer_gated_controls()
         queries = {spec.query for spec in specs if spec.query}
         known = next(
@@ -440,6 +441,8 @@ class DiscoveryMixin(DeviceBase):
         discovery.answered |= set(snapshot.get("answered") or [])
         self.known_answers = known
         self.preload_discovery(snapshot)
+        # A snapshot from before the Bluetooth input was added to the list.
+        self._add_bluetooth_source()
         self._webconfig.remember_port(snapshot.get("setup_port"))
         signal = snapshot.get("signal_supported")
         self._signal_supported = signal if isinstance(signal, bool) else None
@@ -686,6 +689,27 @@ class DiscoveryMixin(DeviceBase):
         ):
             name = self._profile.source_names.get("NET", "NETWORK")
             discovery.sources.append(SourceDescriptor(code="NET", name=name))
+
+    def _add_bluetooth_source(self) -> None:
+        """Offer the Bluetooth input (SIBT) the source lists leave out.
+
+        Receivers with Bluetooth list it among the inputs of Deviceinfo.xml,
+        but none of those recorded here (AVR-X2600H, X2700H, X3600H,
+        AVC-X3900H) names BT in SSFUN or SSSOD, nor did an AVR-X3400H
+        (issue #13). The official integration offers it from the Deviceinfo
+        list.
+        """
+
+        discovery = self._discovery
+        # Only next to a list the receiver gave: without one, the Deviceinfo
+        # list stands in later (async_await_ready) and has it already.
+        if (
+            discovery.sources
+            and any(source.code == "Bluetooth" for source in self._fallback_sources)
+            and not any(source.code == "BT" for source in discovery.sources)
+        ):
+            name = self._profile.source_names.get("BT", "Bluetooth")
+            discovery.sources.append(SourceDescriptor(code="BT", name=name))
 
     def _answer_gated_controls(self) -> list[ControlSpec]:
         """The controls that exist on this receiver only if it answers their query."""

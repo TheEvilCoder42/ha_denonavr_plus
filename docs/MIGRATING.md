@@ -35,8 +35,10 @@ receiver has shows up. The full list is in the [reference](REFERENCE.md).
 
 - **Entity IDs** of the media players, with their names, rooms and history.
   Automations, scripts and dashboards that use them keep working.
-- **Rooms:** the receiver's device takes the room and the name you gave the
-  old device; a zone's device takes it too, unless it has a room of its own.
+- **Rooms and names:** the receiver's device takes the room and the name of
+  the old device, the one you gave it or else the receiver's own name from
+  the HEOS app; a zone's device takes the room too, unless it has a room of
+  its own.
 - **Zones** you had off in the official integration stay off.
 - **Volume levels:** `volume_set` keeps the official integration's scale,
   so 0.4 sounds as loud as before.
@@ -54,6 +56,10 @@ that works differently, with what replaces it. The usual ones:
 | Attribute `sound_mode_raw` | The *Sound Mode* sensor |
 | Attribute `dynamic_eq` | The *Dynamic EQ* switch |
 | Sound modes `MOVIE`, `MUSIC`, `GAME` | The *Sound Mode Group* select; the media player lists the receiver's own modes |
+
+The network input is called *Network* here, *HEOS Music* in the official
+integration. An automation that selects or compares it by name needs the
+new name; the repair does not list that.
 
 `denonavr_plus.send_command` takes the telnet command itself, not a URL:
 where you had `/goform/formiPhoneAppDirect.xml?PSSWL 50`, write `PSSWL 50`.
