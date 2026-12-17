@@ -942,6 +942,25 @@ async def test_the_containment_amount_is_tried_with_lfc_on(
     assert (receiver.settings["PSLFC "], receiver.settings["PSCNTAMT "]) == ("OFF", "04")
 
 
+@pytest.mark.assumed(
+    "that the reference level offset needs Dynamic EQ on is read from three "
+    "receivers: an AVR-X2600H took it with Dynamic EQ on, an AVR-X2700H and an "
+    "AVR-X3400H ignored it with it off; a test with this requirement settles it"
+)
+async def test_the_reference_level_offset_is_tried_with_dynamic_eq_on(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, fast: None
+) -> None:
+    settings = {"PSDYNEQ ": "OFF", "PSREFLEV ": "0"}
+    receiver = Receiver(hass, settings, {"PSREFLEV ?": ["PSREFLEV "]})
+    receiver.telnet.push("ZMON", "PSMULTEQ:BYP.LR", "PSDYNEQ OFF", "PSREFLEV 0")
+    result = await _run(hass, loaded_entry, receiver, "reference_level_offset")
+    assert result["tests"]["reference_level_offset"]["result"] == "confirmed"
+    assert result["tests"]["reference_level_offset"]["requires"] == {"dynamic_eq": True}
+    sent = receiver.telnet.sent
+    assert sent.index("PSDYNEQ ON") < sent.index("PSREFLEV 5")
+    assert (receiver.settings["PSDYNEQ "], receiver.settings["PSREFLEV "]) == ("OFF", "0")
+
+
 async def test_dynamic_eq_is_left_alone_with_audyssey_off(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, fast: None
 ) -> None:

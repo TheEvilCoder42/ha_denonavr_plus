@@ -31,7 +31,7 @@ def test_the_check_asks_what_the_probe_asks() -> None:
 def test_a_model_with_a_recorded_check_is_known() -> None:
     """A reviewed check in the fixtures ends the repair that asks for one."""
     models = {json.loads(path.read_text())["model"] for path in CHECKS.glob("*.json")}
-    assert models == {"AVR-X2000", "AVR-X2600H", "AVR-X2700H", "AVR-X4000"}
+    assert models == {"AVR-X2000", "AVR-X2600H", "AVR-X2700H", "AVR-X3400H", "AVR-X4000"}
     assert models <= capability_check.KNOWN_MODELS
 
 

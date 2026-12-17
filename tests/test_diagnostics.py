@@ -140,6 +140,29 @@ async def test_diagnostics_hold_the_telnet_lines_and_refused_sources(
     assert result["state"]["sound_mode_http"] == []
 
 
+async def test_the_logs_do_not_name_the_receiver_or_its_owner(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    loaded_entry: MockConfigEntry,
+) -> None:
+    """An AVR-X3400H's diagnostics showed the name given to it (issue #13).
+
+    The receiver check had replaced it; the log of the same session had not.
+    """
+    device = loaded_entry.runtime_data.device.discovery.device
+    FakeTelnet.instances[-1].log = [
+        "03:06:29.634 > NSFRN ?",
+        "03:06:29.692 < NSFRN Living Room Receiver",
+        f"03:06:30.000 < NSE1 owner@example.org {device.mac_address or ''}",
+    ]
+    FakeHeos.instances[-1].log = ["03:06:31.000 < system/check_account success un=owner@example.org"]
+    result = await get_diagnostics_for_config_entry(hass, hass_client, loaded_entry)
+    log = result["communication_log"]
+    assert log[:2] == ["03:06:29.634 > NSFRN ?", "03:06:29.692 < NSFRN Denon AVR"]
+    assert log[2] == "03:06:30.000 < NSE1 user@example.com aa:bb:cc:dd:ee:ff"
+    assert result["heos_log"] == ["03:06:31.000 < system/check_account success un=user@example.com"]
+
+
 async def test_diagnostics_hold_when_the_link_went_down(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,

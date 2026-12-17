@@ -882,6 +882,27 @@ MUTATIONS: tuple[Mutation, ...] = (
         ("tests/test_avr_discovery.py",),
     ),
     Mutation(
+        "D121", "the diagnostics logs name the receiver and its owner (issue #13)",
+        "diagnostics.py",
+        '        "communication_log": _anonymised(device.communication_log, discovery.device),\n',
+        '        "communication_log": device.communication_log,\n',
+        ("tests/test_diagnostics.py",),
+    ),
+    Mutation(
+        "D122", "the query NSFRN ? taken for the receiver's name",
+        "avr/capability_check.py",
+        '        - {"", "?"},\n',
+        '        - {""},\n',
+        ("tests/test_diagnostics.py", "tests/test_avr_capability_check.py"),
+    ),
+    Mutation(
+        "D123", "the reference level offset tried with Dynamic EQ off (AVR-X3400H)",
+        "avr/command_test.py",
+        '    "reference_level_offset": (("dynamic_eq", True),),\n',
+        "",
+        ("tests/test_avr_command_test.py",),
+    ),
+    Mutation(
         "D10", "the communication log holds only five minutes of tests",
         "avr/transport/telnet.py",
         "LOG_LINES = 1500",

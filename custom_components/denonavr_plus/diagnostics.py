@@ -3,7 +3,8 @@
 Dumps the discovery model and the current state so issues can be debugged
 without direct access to the receiver. No credentials are involved. The MAC
 address and the serial number are redacted, and the host address is never
-included (AGENTS.md rule 6).
+included (AGENTS.md rule 6). The logs of what the receiver said are
+anonymised like the receiver check, the name given to the receiver too.
 """
 
 from __future__ import annotations
@@ -17,8 +18,10 @@ from homeassistant.core import HomeAssistant
 
 from . import chime, linked_players, markers, setup_report
 
+from .avr import capability_check
 from .avr.device import DenonAvrDevice
 from .avr.generation import generation_of
+from .avr.models import DeviceInfo
 from .coordinator import DenonAvrConfigEntry
 
 TO_REDACT = {"mac_address", "serial_number"}
@@ -78,9 +81,9 @@ async def async_get_config_entry_diagnostics(
             zone.id: sorted(device.refused_sources(zone.id)) for zone in discovery.zones
         },
         # The last telnet lines, "<" received, ">" sent: what the receiver said.
-        "communication_log": device.communication_log,
+        "communication_log": _anonymised(device.communication_log, discovery.device),
         # The same for HEOS, without payloads, account, password or URLs.
-        "heos_log": device.heos_log,
+        "heos_log": _anonymised(device.heos_log, discovery.device),
         "state": {
             "system_power": state.system_power,
             "zones": {zone_id: asdict(zone) for zone_id, zone in state.zones.items()},
@@ -183,3 +186,23 @@ def _media(device: DenonAvrDevice) -> dict[str, Any]:
             ],
         },
     }
+
+
+def _anonymised(log: list[str], device: DeviceInfo) -> list[str]:
+    """Log lines with what identifies the receiver or its owner replaced.
+
+    As in the receiver check: the name given to the receiver (NSFRN) wherever
+    it appears, MAC, serial number, addresses and e-mail addresses. Each line
+    is "time < reply" or "time > command"; only the part after the arrow is
+    the receiver's.
+    """
+
+    heads, bodies = [], []
+    for line in log:
+        head, arrow, body = line.partition(" < ") if " < " in line else line.partition(" > ")
+        heads.append(head + arrow if arrow else "")
+        bodies.append(body if arrow else line)
+    clean = capability_check.anonymise(
+        bodies, macs=(device.mac_address,), serials=(device.serial_number,)
+    )
+    return [head + body for head, body in zip(heads, clean, strict=True)]
