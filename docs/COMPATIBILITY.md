@@ -97,7 +97,7 @@ differences the integration follows:
 
 | Status | Models |
 |---|---|
-| **Tested**: the receiver test ran on the receiver | AVR-X3600H, AVR-X2600H, AVR-X2700H (2016 on), AVR-X2000, AVR-X4000 (2013) |
+| **Tested**: the receiver test ran on the receiver | AVR-X3600H, AVR-X3400H, AVR-X2600H, AVR-X2700H (2016 on), AVR-X2000, AVR-X4000 (2013) |
 | **Recorded**: `Deviceinfo.xml` (from 2013) or the main zone page (2010–2012) of the model is in the tests | AVC-X3900H (2026, with all its telnet answers, recorded by [LaserGuruGuy](https://github.com/LaserGuruGuy/denon_avr)), AVR-X4500H, AVC-X3700H, AVC-X8500H, AVC-A10H, NR1609, SR6012, AV7703 (2016 on); AVR-X2100W, AVR-X4100W, SR6011 (2014–2016); AVR-X1100W (2014); AVR-1713, AVR-3313, NR1604, SR5008 (2013); AVR-1912, AVR-2312CI, AVR-3311CI, AVR-3312, AVR-4810 (2010–2012) |
 | **Expected**: same generation, not seen yet | every other Denon or Marantz AV receiver from 2010 on, including the 2026 models AVR-S980H, AVR-X2900H and Marantz CINEMA 50, 60 and 70s Series 2 |
 
@@ -136,6 +136,6 @@ The test covers every generation. Its first part asks every query of every
 generation (about 155, the Marantz and 2011 forms included), so each
 receiver answers the ones it knows. The command tests write the values in
 the form that fits the receiver's generation and brand, and only for the
-settings it answered. Recorded results exist for the AVR-X2600H and the
-AVR-X2700H (2016 on) and the AVR-X2000 and AVR-X4000 (2013) so far; a result from any other generation,
+settings it answered. Recorded results exist for the AVR-X2600H, AVR-X2700H
+and AVR-X3400H (2016 on) and the AVR-X2000 and AVR-X4000 (2013) so far; a result from any other generation,
 above all 2010–2012, 2014–2016 and Marantz, helps most.
