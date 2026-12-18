@@ -503,8 +503,9 @@ Containment Amount and Dialog Control by the values it publishes. Bass and
 Treble on a receiver that publishes no range (AVR‑X2000 and older) go from
 −6 to +6 dB in whole dB, as the protocol documents give them. Effect
 Level keeps 0–15, because receivers report 0 although their description
-starts at 1, and Auro-Matic Strength keeps 1–16 for the same reason (the
-AVC‑A10H describes it as 0–15).
+starts at 1. Auro-Matic Strength takes the range the receiver publishes
+(0–15 on newer receivers such as the AVC‑A10H, 1–16 on the AVR‑X4300H), and
+0–15 where none is published.
 
 - **Media player** per zone (main + zone 2 where present): power, volume, mute,
   source selection, and (main zone) sound mode. On the main zone, network sources

@@ -155,6 +155,33 @@ async def test_an_integer_takes_the_range_the_receiver_publishes(
 
 
 @pytest.mark.assumed(
+    "a Marantz AV 20 took PSAUROST 10 and 11 and shows 0-15 in its menu; that 0 "
+    "goes as PSAUROST 00, and the range of receivers publishing 1-16, are not tried"
+)
+async def test_auro_matic_strength_takes_the_range_the_receiver_publishes(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """A Marantz AV 20 goes from 0 to 15 (issue #16); 1-16 refused 0, offered 16.
+
+    The AVC-A10H publishes 0-15, the AVR-X4300H 1-16.
+    """
+    from custom_components.denonavr_plus.number import resolve_bounds
+
+    device = loaded_entry.runtime_data.device
+    spec = device.profile.control("auro_matic_strength")
+    assert spec is not None
+    meta = device.discovery.numeric_meta
+    meta["AuroMatic3DStrength"] = {"min": 1.0, "max": 16.0, "step": 1.0}
+    assert resolve_bounds(device, spec) == (1.0, 16.0, 1.0)
+    del meta["AuroMatic3DStrength"]
+    assert resolve_bounds(device, spec) == (0, 15, 1)
+    telnet = FakeTelnet.instances[-1]
+    telnet.sent.clear()
+    await device.async_set_control("auro_matic_strength", 0)
+    assert telnet.sent == ["PSAUROST 00"]
+
+
+@pytest.mark.assumed(
     "-6 to +6 dB comes from the protocol documents (2011-2015); an AVR-X2000 "
     "confirmed only that it ignores half steps. Setting -6 and +6 on it would settle it"
 )

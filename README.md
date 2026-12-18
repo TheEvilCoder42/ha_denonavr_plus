@@ -144,7 +144,7 @@ needs no list of models.
 
 | Generation | Examples | Works |
 |---|---|---|
-| 2016 on, with HEOS | Denon AVR-X…00H, AVR-S…H, AVC; Marantz SR…12 and newer, NR…08 and newer, AV, Cinema | Everything; tested on AVR-X3600H, AVR-X3400H, AVR-X2600H and AVR-X2700H |
+| 2016 on, with HEOS | Denon AVR-X…00H, AVR-S…H, AVC; Marantz SR…12 and newer, NR…08 and newer, AV, Cinema | Everything; tested on AVC-X4700H, AVR-X3600H, AVR-X3400H, AVR-X2600H and AVR-X2700H |
 | 2014–2016, without HEOS | Denon AVR-X…100W to X…300W, AVR-S…W; Marantz SR…09 to SR…11, NR…05 to NR1607 | Everything except HEOS and the setup web interface |
 | 2013 | Denon AVR-X…000, AVR-E…00; Marantz SR…08, NR…04 | As 2014–2016; tested on AVR-X2000 and AVR-X4000 |
 | 2010–2012 | Denon AVR-1912, AVR-3311CI; Marantz SR6006, SR7005 … | As 2013, read like the official integration does; not tested on a receiver yet |
