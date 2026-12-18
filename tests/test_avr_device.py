@@ -941,6 +941,64 @@ async def test_a_newer_receiver_is_written_in_its_own_spelling(
     assert telnet.sent == ["SSVCTZMALIM 60", "OPALSSET OFF"]
 
 
+@pytest.mark.assumed(
+    "the AVC-X4700H kept OFF on SSVCTZMALIM 060 (tests/fixtures/command_test); "
+    "that it takes SSVCTZMALIM 60 is assumed from the AVC-X3700H, which took "
+    "SSVCTZMALIM 70 (pixelpusher15/denon-connect), and the AVR-X2700H, which "
+    "reports two digits. A command test on an AVC-X4700H would settle it"
+)
+async def test_a_volume_limit_is_tried_in_two_digits_when_three_are_ignored(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """A receiver reporting OFF shows no digit count: three, then two."""
+    telnet = FakeTelnet.instances[-1]
+    device = loaded_entry.runtime_data.device
+    telnet.push("SSVCTZMALIM OFF")
+    await asyncio.sleep(0.05)
+    sent = telnet.async_send
+
+    async def two_digits_only(command: str) -> None:
+        await sent(command)
+        if command == "SSVCTZMALIM 60":
+            telnet.push("SSVCTZMALIM 60")
+
+    telnet.sent.clear()
+    with (
+        patch.object(telnet, "async_send", two_digits_only),
+        patch("custom_components.denonavr_plus.avr.device.CONFIRM_WAIT", 0.05),
+    ):
+        await device.async_set_control("volume_limit", "060")
+        assert device.state.values["volume_limit"] == "060"
+        # From now on in the receiver's spelling, straight away.
+        await device.async_set_control("volume_limit", "070")
+    assert telnet.sent == ["SSVCTZMALIM 060", "SSVCTZMALIM 60", "SSVCTZMALIM 70"]
+
+
+async def test_a_volume_limit_taken_in_three_digits_is_sent_once(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """AVR-X2600H and AVR-X4000 (command tests): 060 taken and reported as 060."""
+    telnet = FakeTelnet.instances[-1]
+    device = loaded_entry.runtime_data.device
+    telnet.push("SSVCTZMALIM OFF")
+    await asyncio.sleep(0.05)
+    sent = telnet.async_send
+
+    async def three_digits(command: str) -> None:
+        await sent(command)
+        if command == "SSVCTZMALIM 060":
+            telnet.push("SSVCTZMALIM 060")
+
+    telnet.sent.clear()
+    with (
+        patch.object(telnet, "async_send", three_digits),
+        patch("custom_components.denonavr_plus.avr.device.CONFIRM_WAIT", 0.05),
+    ):
+        await device.async_set_control("volume_limit", "060")
+    assert telnet.sent == ["SSVCTZMALIM 060"]
+    assert device.state.values["volume_limit"] == "060"
+
+
 async def test_a_marantz_recalls_and_stores_smart_select(
     hass: HomeAssistant, receiver_network: Any
 ) -> None:

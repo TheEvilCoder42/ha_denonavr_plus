@@ -15,6 +15,7 @@ All command encoding uses the profile, so no wire tokens live in this file.
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 import logging
 from collections import deque
 from collections.abc import Awaitable, Callable, Sequence
@@ -1438,10 +1439,34 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         spec = self._profile.control(control_id)
         if spec is None:
             return
+        if (
+            spec.widths
+            and str(value).isdigit()
+            and self._parser.digits.get(spec.id) is None
+            and self._telnet.connected
+        ):
+            await self._async_write_in_either_spelling(spec, str(value))
+            return
         argument = self._encode_control_value(spec, value)
         if argument is None:
             return
         await self._send(f"{self._write_prefix(spec)}{argument}")
+
+    async def _async_write_in_either_spelling(self, spec: ControlSpec, value: str) -> None:
+        """Write a number whose digit count the receiver has not shown yet.
+
+        The volume limit: three digits on the older receivers, two on the
+        newer ones, and a receiver reporting OFF shows neither. Each width in
+        turn, the next only when the receiver kept its value.
+        """
+
+        prefix = self._write_prefix(spec)
+        wanted = _reply_or_error(prefix.strip())
+        for width in spec.widths:
+            command = f"{prefix}{str(int(value)).zfill(width)}"
+            await self.async_collect(wanted, partial(self._send, command), CONFIRM_WAIT)
+            if command_test.same(self._state.values.get(spec.id), value):
+                return
 
     def _write_prefix(self, spec: ControlSpec) -> str:
         """The prefix to write with: the variant the receiver answered, if any."""
