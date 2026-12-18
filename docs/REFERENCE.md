@@ -452,8 +452,11 @@ firmware updates; that is the receiver's, not this integration's.
 
 Notes:
 
-- Plan for **one telnet (23) connection** per receiver: whether a second
-  session connects and gets the events is not yet tested on any model
+- Plan for **one telnet (23) connection** per receiver. Reports differ by
+  model and even for one model: on an AVC-X3700H the author of
+  denon-connect ran two integrations side by side, while the author of
+  Denon Advanced Audio reports collisions with a second telnet client on
+  the same model (see below). The probe script tests it on your receiver
   ([test](protocol/09-status-diagnostics-and-discovery.md#test-concurrent-telnet-sessions)).
   Connect one integration or program to it at a time. The Denon and
   Marantz AVR Remote app counts too while its tuner screen is open.
@@ -1381,10 +1384,18 @@ With **Music Assistant**, set it up in three places:
    HEOS switches to the same network input for AirPlay that the Network
    Music switch selects is not yet tried. Under the player's settings,
    **Player controls**: power by the
-   zone's **Network Music** switch, volume by this integration's media player
-   of the zone. Music Assistant then switches the zone on and to the network
-   input to play, and off when it stops, without ending a film on another
-   input; its volume slider is the receiver's volume.
+   zone's **Network Music** switch, volume and mute by this integration's
+   media player of the zone. Music Assistant lists only entities it has
+   imported: add them first in the settings of its **Home Assistant**
+   provider (*Player power control entities*, *Player volume control
+   entities*, *Player mute control entities*). However the receiver is
+   reached, Music Assistant sees it as one player: AirPlay and HEOS know
+   no zones, and the music plays in the zone that is on the network input.
+   Music Assistant then switches the zone on and to the network input to
+   play, and off when it stops, without ending a film on another input; its
+   volume slider is the receiver's volume. It waits up to 15 seconds for the
+   switch to report on, and the switch reports on once the zone is on and
+   on the network input.
 2. **In this integration**, Configure → Playback: link the **network input**
    to Music Assistant's media player of the receiver (from the Music
    Assistant integration), whichever provider it plays through. The receiver's player then shows what Music

@@ -586,10 +586,15 @@ Three settings make them one:
 
 
 1. **Music Assistant, Player controls** of the receiver's player: power by
-   the zone's **Network Music** switch, volume by the zone's media player of
-   this integration. Music Assistant turns the zone on and to the network
-   input to play, and off when the music stops, but never ends a film that
-   runs on another input.
+   the zone's **Network Music** switch, volume and mute by the zone's media
+   player of this integration. Music Assistant offers only entities it has
+   imported: first add the switch under *Player power control entities* and
+   the media player under *Player volume control entities* and *Player mute
+   control entities*, in the settings of Music Assistant's **Home
+   Assistant** provider. Music Assistant then turns the zone on and to the
+   network input to play, and off when the music stops, but never ends a
+   film that runs on another input. For music in zone 2, take zone 2's
+   switch and media player.
 2. **Configure → Playback** here: link the **network input** to Music
    Assistant's player of the receiver. The receiver's card then shows what
    Music Assistant plays, skip and shuffle work on its queue, its library is
@@ -775,8 +780,9 @@ lines sent to and received from the receiver, about a quarter hour.
 ## 12. Questions
 
 **Can I use the Denon app, the official integration or another program at
-the same time?** The app yes, the others not reliably: receivers take one
-control connection (telnet, port 23). Denon AVR Plus holds it; another
+the same time?** The app yes, the others not reliably: many receivers take
+only one control connection (telnet, port 23), and where a second one
+connects, two programs still disturb each other. Denon AVR Plus holds it; another
 integration holding it shows up as a repair. The app's tuner screen holds it
 too while it is open. See [Move over](#8-move-over-from-another-denon-integration).
 
@@ -785,6 +791,12 @@ over HEOS, AirPlay or DLNA; Denon AVR Plus controls the receiver. Link the
 network input to Music Assistant's player of the receiver and the receiver's
 card shows and controls what Music Assistant plays. [Section 9](#9-with-music-assistant)
 says how.
+
+**Music from Music Assistant sounds flat or pumps.** Music Assistant can
+even out the loudness of tracks (volume normalization in its player
+settings), and the receiver's Dynamic Volume does the same again. Use one of
+the two: switch Dynamic Volume off while the network input plays (some
+receivers keep it per input), or normalization off in Music Assistant.
 
 **Why can Zone 2 not play my Blu-ray player?** Smaller receivers play no HDMI
 input in Zone 2. After setup Zone 2's list leaves the HDMI inputs out when

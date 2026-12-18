@@ -25,7 +25,7 @@ fewer queries.
 Before you run it:
 
 - Switch the receiver on (not standby); some answers exist only while on.
-- The receiver accepts one telnet connection at a time. Disable any
+- Many receivers accept only one telnet connection at a time. Disable any
   integration or app that holds it, for example the official "Denon AVR
   Network Receivers" integration in Home Assistant (Settings > Devices &
   services > the entry > three dots > Disable). Enable it again afterwards.
