@@ -173,11 +173,39 @@ class DenonAvrSelect(ProfileControlEntity, SelectEntity):
         options, self._key_to_value, self._value_to_key = enum_options(spec, published)
         self._attr_options = options
 
+    def _named(self) -> dict[str, str]:
+        """Option per wire value where the receiver names it (Dirac slots).
+
+        "1 ArendalLeft" for a slot with a filter; an empty slot ("") is left
+        out. Values the receiver does not name keep their option.
+        """
+
+        if not self._spec.names_from:
+            return {}
+        names = self.coordinator.data.values.get(self._spec.names_from)
+        if not isinstance(names, dict):
+            return {}
+        return {str(value): f"{value} {name}" if name else "" for value, name in names.items()}
+
+    @property
+    def options(self) -> list[str]:
+        named = self._named()
+        if not named:
+            return self._attr_options
+        result = []
+        for key in self._attr_options:
+            option = named.get(self._key_to_value[key], key)
+            if option:
+                result.append(option)
+        return result
+
     @property
     def current_option(self) -> str | None:
         value = self.coordinator.data.values.get(self._spec.id)
         if value is None:
             return None
+        if option := self._named().get(str(value)):
+            return option
         # Map the wire value back to its option key; return None (rather than
         # an unknown string) when the device reports a value outside our options,
         # so Home Assistant does not log an "invalid current option" warning.
@@ -185,7 +213,10 @@ class DenonAvrSelect(ProfileControlEntity, SelectEntity):
 
     @receiver_action
     async def async_select_option(self, option: str) -> None:
-        value = self._key_to_value.get(option)
+        # A named option, or the plain one (an automation written before the
+        # receiver sent the names).
+        by_name = {named: value for value, named in self._named().items() if named}
+        value = by_name.get(option) or self._key_to_value.get(option)
         if value in self._spec.reported_only:
             # Shown when the receiver reports it, but no command sets it.
             raise ServiceValidationError(

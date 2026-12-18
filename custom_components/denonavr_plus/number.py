@@ -186,7 +186,12 @@ class DenonAvrChannelTrim(DenonAvrEntity, NumberEntity):
 
 
 class DenonAvrChannelDistance(DenonAvrEntity, NumberEntity):
-    """A number entity for one channel's speaker distance."""
+    """A number entity for one channel's speaker distance.
+
+    In the unit the receiver reports (SSSDESTP): metres or feet. While a
+    Dirac Live filter is active the receiver reports delays instead of
+    distances, and the entity is unavailable.
+    """
 
     _attr_entity_category = EntityCategory.CONFIG
     _attr_mode = NumberMode.BOX
@@ -202,13 +207,27 @@ class DenonAvrChannelDistance(DenonAvrEntity, NumberEntity):
         discovery = coordinator.device.discovery
         self._attr_translation_key = "channel_distance"
         self._attr_translation_placeholders = {"channel": discovery.channel_name(code)}
-        dist = coordinator.device.profile.distance
-        self._attr_native_min_value = dist.get("min", 0.0)
-        self._attr_native_max_value = dist.get("max", 18.0)
-        self._attr_native_step = dist.get("step", 0.1)
-        unit = dist.get("unit")
-        if unit:
-            self._attr_native_unit_of_measurement = _UNIT_TOKENS.get(unit, unit) if unit else None
+        self._distance = coordinator.device.profile.distance
+        self._attr_native_min_value = self._distance.get("min", 0.0)
+        self._attr_native_step = self._distance.get("step", 0.1)
+
+    @property
+    def _feet(self) -> bool:
+        return self.coordinator.data.distance_unit == "ft"
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.data.distance_unit != "delay"
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        return UnitOfLength.FEET if self._feet else UnitOfLength.METERS
+
+    @property
+    def native_max_value(self) -> float:
+        if self._feet:
+            return float(self._distance.get("max_ft", 60.0))
+        return float(self._distance.get("max", 18.0))
 
     @property
     def native_value(self) -> float | None:

@@ -109,7 +109,8 @@ def report(device: DenonAvrDevice) -> dict[str, dict[str, Any]]:
             for group, value in sorted(state.crossovers.items())
             if state.speaker_sizes.get(group) not in absent
         },
-        "distances": set_up(state.channel_distances),
+        # While a Dirac Live filter is active the receiver reports delays.
+        "distances": {} if state.distance_unit == "delay" else set_up(state.channel_distances),
         "levels_db": set_up(levels),
         "settings": {key: state.values[key] for key in SETTINGS if state.values.get(key) is not None},
     }
@@ -191,7 +192,8 @@ async def async_describe(hass: HomeAssistant, device: DenonAvrDevice, changes: l
         elif part == "crossovers_hz":
             item, before, after = speaker_group(key), f"{old} Hz", f"{new} Hz"
         elif part == "distances":
-            item, before, after = key, f"{old:.2f} m", f"{new:.2f} m"
+            unit = device.state.distance_unit
+            item, before, after = key, f"{old:.2f} {unit}", f"{new:.2f} {unit}"
         elif part == "levels_db":
             item, before, after = key, f"{old:+.1f} dB", f"{new:+.1f} dB"
         else:

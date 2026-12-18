@@ -654,7 +654,7 @@ class TelnetParser:
         if line.startswith("SSLEV"):
             return self._set_channel(line[5:], state.channel_levels)
         if line.startswith("SSSDE"):
-            return self._set_distance(line[5:], state.channel_distances)
+            return self._set_distance(line[5:], state)
         if line.startswith("SSCFR"):
             return self._set_crossover(line[5:], state)
         if line.startswith("CV"):
@@ -707,6 +707,8 @@ class TelnetParser:
         # SSSWM (subwoofer mode), MNZST (all-zone stereo) and SSVCTZMA* (volume
         # scale/limit, muting level) are core settings with no FuncName gate;
         # they now decode through the generic feature matcher below.
+        if line.startswith("OPDLSSL"):
+            return _set_dirac_slot(line[7:], state)
         if line.startswith("OPSMLALL"):
             return self._set_sound_mode_list(line[8:], state=state)
         if line.startswith("OPSML"):
@@ -944,13 +946,14 @@ class TelnetParser:
         target[code] = value - self._profile.level_reference
         return True
 
-    def _set_distance(self, remainder: str, target: dict[str, float]) -> bool:
-        """Parse an 'SSSDE<CODE> <value>' speaker distance line into `target`.
+    def _set_distance(self, remainder: str, state: AvrState) -> bool:
+        """Parse an 'SSSDE<CODE> <value>' speaker distance line.
 
         The value is the distance times the profile divisor (e.g. '0310' at
         divisor 100 is 3.10 m). The AVR-X2000 adds the unit, metres
-        ('SSSDEFL 0417M'); a value in another unit is not read. The 'STP' unit
-        line and the 'END' terminator are ignored.
+        ('SSSDEFL 0417M'); a value in another unit is not read. The 'STP'
+        line gives the unit of all of them by its last letter ('01M',
+        '01F', '01S'); the 'END' terminator is ignored.
         """
 
         remainder = remainder.strip()
@@ -960,11 +963,17 @@ class TelnetParser:
         if len(parts) != 2:
             return False
         code, raw = parts
+        if code == "STP":
+            unit = self._profile.distance.get("units", {}).get(raw[-1:])
+            if unit is None or unit == state.distance_unit:
+                return False
+            state.distance_unit = unit
+            return True
         raw = raw.removesuffix("M")
-        if code == "STP" or not raw.isdigit():
+        if not raw.isdigit():
             return False
         divisor = self._profile.distance.get("divisor", 100) or 100
-        target[code] = int(raw) / divisor
+        state.channel_distances[code] = int(raw) / divisor
         return True
 
     def _set_crossover(self, remainder: str, state: AvrState) -> bool:
@@ -1230,3 +1239,29 @@ class TelnetParser:
         else:
             state.values[spec.id] = remainder
         return True
+
+
+#: OPDLSSL<n>NAME <name>: the name of a Dirac Live filter slot, sent by the
+#: receiver itself after input, sound mode and signal changes (a Marantz
+#: AV 20, mauko/MarantzHA protocol notes). An empty name is an empty slot.
+_DIRAC_SLOT_NAME = re.compile(r"^(\d)NAME ?(.*)$")
+
+
+def _set_dirac_slot(remainder: str, state: AvrState) -> bool:
+    """Keep the name of a Dirac Live filter slot ('' for an empty one).
+
+    IMP (filter imported) and TYP (ART, NSA) lines are not needed: a slot
+    without a filter has no name.
+    """
+
+    match = _DIRAC_SLOT_NAME.match(remainder)
+    if match is None:
+        return False
+    slot, name = match.group(1), match.group(2).strip()
+    names = state.values.get("dirac_slot_names")
+    names = dict(names) if isinstance(names, dict) else {}
+    if names.get(slot) == name:
+        return False
+    names[slot] = name
+    state.values["dirac_slot_names"] = names
+    return True

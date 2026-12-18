@@ -140,6 +140,7 @@ _CONTROL_KEYS: dict[str, Spec] = {
     "width": INT,
     "unit": STR,
     "count_from": STR,
+    "names_from": STR,
     "exact_onoff": BOOL,
     "exact_enum": BOOL,
     "range_from": OneOf((STR, STRINGS)),
@@ -255,7 +256,15 @@ GRAMMAR = Struct(
             {"query": STR, "prefix": STR, "items": STRINGS, "controls": MapOf(STRINGS)}
         ),
         "distance": Struct(
-            {"divisor": INT, "min": NUMBER, "max": NUMBER, "step": NUMBER, "unit": STR}
+            {
+                "divisor": INT,
+                "min": NUMBER,
+                "max": NUMBER,
+                "max_ft": NUMBER,
+                "step": NUMBER,
+                "unit": STR,
+                "units": MapOf(STR),
+            }
         ),
         "crossover": Struct(
             {"speaker_selection": MapOf(STR), "width": INT, "unit": STR, "values": ListOf(INT)}

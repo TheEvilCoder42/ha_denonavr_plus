@@ -1522,13 +1522,19 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         set_prefix = spec.set_prefix or "CV"
         await self._send(f"{set_prefix}{code} {encode_half_step(raw)}")
 
-    async def async_set_channel_distance(self, code: str, meters: float) -> None:
-        """Set a per channel speaker distance via the SSSDE command."""
+    async def async_set_channel_distance(self, code: str, distance: float) -> None:
+        """Set a per channel speaker distance via the SSSDE command.
 
+        In the unit the receiver reports (metres or feet). Not while a Dirac
+        Live filter is active: then the values are delays.
+        """
+
+        if self.state.distance_unit == "delay":
+            return
         spec = self._profile.introspection.get("channel_distances", {})
         set_prefix = spec.get("set_prefix") or spec.get("prefix") or "SSSDE"
         divisor = self._profile.distance.get("divisor", 100) or 100
-        raw = max(0, int(round(meters * divisor)))
+        raw = max(0, int(round(distance * divisor)))
         await self._send(f"{set_prefix}{code} {raw:04d}")
 
     async def async_set_crossover(self, group: str, hertz: int) -> None:

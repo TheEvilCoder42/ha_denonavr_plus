@@ -181,6 +181,12 @@ class ControlSpec:
         return self._str("subdevice")
 
     @property
+    def names_from(self) -> str | None:
+        """The state value naming some of the options (e.g. dirac_slot_names)."""
+
+        return self._str("names_from")
+
+    @property
     def count_from(self) -> str | None:
         """Where the number of values comes from (e.g. quick_select_names)."""
 

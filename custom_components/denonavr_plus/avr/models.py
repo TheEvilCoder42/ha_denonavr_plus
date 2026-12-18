@@ -395,6 +395,9 @@ class AvrState:
     channel_levels: dict[str, float] = field(default_factory=dict)
     channel_trims: dict[str, float] = field(default_factory=dict)
     channel_distances: dict[str, float] = field(default_factory=dict)
+    # What the distances are in, from SSSDESTP: "m", "ft", or "delay" while a
+    # Dirac Live filter is active (then they are no distances).
+    distance_unit: str = "m"
     # Per speaker group crossover frequency in Hz, keyed by the receiver's
     # speaker group code (FRO, CEN, SUA, ...). Crossover is a group setting, not
     # a per channel one, so this is keyed by group rather than channel.
