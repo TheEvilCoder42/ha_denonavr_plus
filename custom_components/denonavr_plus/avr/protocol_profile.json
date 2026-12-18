@@ -803,7 +803,8 @@
       "prefix": "SSVCTZMALIM ",
       "values": ["OFF", "060", "070", "080"],
       "labels": ["Off", "-20 dB", "-10 dB", "0 dB"],
-      "doc": "Maximum master volume limit. SSVCTZMALIM; the numeric values are the master-volume scale (060=-20 dB, 070=-10 dB, 080=0 dB). Verified live. Core-scoped, no FuncName, parsed explicitly."
+      "widths": [3, 2],
+      "doc": "Maximum master volume limit. SSVCTZMALIM; the numeric values are the master-volume scale (060=-20 dB, 070=-10 dB, 080=0 dB). The AVR-X2600H and AVR-X4000 take and report three digits, the AVR-X3400H reports 070 (command tests, capability checks). The AVR-X2700H reports two digits (60) and the AVC-X3700H took SSVCTZMALIM 70 (pixelpusher15/denon-connect, docs/PROTOCOL.md); the AVC-X4700H ignored 060 while it reported OFF. Written in the receiver's own spelling once it has reported a number; until then three digits, then two if the receiver kept its value (widths). Core-scoped, no FuncName."
     },
     "muting_level": {
       "group": "volume",

@@ -593,7 +593,9 @@ starts at 1. Auro-Matic Strength takes the range the receiver publishes
   MultEQ, Restorer (Denon; on Marantz M-DAX takes its place), ECO, Front Display dimmer, Video Mode, Picture Mode, HDMI
   Monitor Out, HDMI Audio Out (Amp/TV), HDMI Resolution, Aspect Ratio, Input Mode
   (ARC/eARC/…), Quick Select, Subwoofer Mode (LFE / LFE+Main), Room Size, Volume
-  Scale, Volume Limit, Muting Level, Power On Level (the receiver's own: Last,
+  Scale, Volume Limit (written with as many digits as the receiver reports;
+  while it reports Off, three digits and, if the receiver keeps its value,
+  two), Muting Level, Power On Level (the receiver's own: Last,
   Mute or Level, with the level in dB as a number beside it, up to the main
   zone's volume limit; where the
   receiver answers it, writing it not yet tried on a receiver), a per speaker

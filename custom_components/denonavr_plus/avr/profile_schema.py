@@ -138,6 +138,7 @@ _CONTROL_KEYS: dict[str, Spec] = {
     "step": NUMBER,
     "center": INT,
     "width": INT,
+    "widths": ListOf(INT),
     "unit": STR,
     "count_from": STR,
     "names_from": STR,

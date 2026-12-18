@@ -952,6 +952,13 @@ MUTATIONS: tuple[Mutation, ...] = (
         ("tests/test_select.py",),
     ),
     Mutation(
+        "D131", "a volume limit the receiver ignored in three digits not tried in two",
+        "avr/device.py",
+        "            if command_test.same(self._state.values.get(spec.id), value):\n                return\n",
+        "            return\n",
+        ("tests/test_avr_device.py",),
+    ),
+    Mutation(
         "D10", "the communication log holds only five minutes of tests",
         "avr/transport/telnet.py",
         "LOG_LINES = 1500",

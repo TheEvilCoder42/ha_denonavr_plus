@@ -211,6 +211,12 @@ class ControlSpec:
         return self._int("center")
 
     @property
+    def widths(self) -> tuple[int, ...]:
+        """Digit counts to try, in order, while the receiver's own is unknown."""
+
+        return tuple(int(width) for width in self._data.get("widths") or ())
+
+    @property
     def width(self) -> int | None:
         """The number of digits on the wire."""
 
