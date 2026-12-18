@@ -172,6 +172,19 @@ async def test_only_speakers_set_up_are_listed(hass: HomeAssistant, loaded_entry
     assert len(found["distances"]) == 2
 
 
+async def test_distances_keep_their_unit_and_dirac_delays_are_left_out(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    device = loaded_entry.runtime_data.device
+    await _push(hass, "SSSDEC 0360", "SSSDESTP 01F")
+    assert await setup_report.async_describe(hass, device, [("distances", "Center", 3.6, 3.2)]) == [
+        "Distances, Center: 3.60 ft → 3.20 ft"
+    ]
+    # With a Dirac Live filter the receiver reports delays, no distances.
+    await _push(hass, "SSSDEC 0121", "SSSDESTP 01S")
+    assert setup_report.report(device)["distances"] == {}
+
+
 async def test_the_changes_are_named_in_home_assistants_language(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

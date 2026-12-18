@@ -649,9 +649,12 @@ starts at 1. Auro-Matic Strength takes the range the receiver publishes
   the zone's maximum from the options), next to the media player's 0–100 %.
 - **Numbers**: Bass, Treble, Subwoofer Level, LFE, Dialog Control, Center Level,
   Audio Delay, Effect Level, Containment Amount, Sleep Timer, per channel
-  volume trim and speaker distance (m) for each configured speaker (the
+  volume trim and speaker distance for each configured speaker (the
   distance only on receivers that list their channels' levels; the AVR-X2000
-  shows its distances in the setup report only), and — on
+  shows its distances in the setup report only). The distance is in the unit
+  the receiver reports, metres or feet; while a Dirac Live filter is active
+  the receiver reports delays instead, and the distances are unavailable.
+  And — on
   **Picture** — Contrast, Brightness, Saturation, Enhancer.
 - **Graphic EQ** (a sub‑device, when the receiver has one): the on/off, a
   speaker‑selection mode (L/R · Each · All), the channel being adjusted, and one
@@ -747,7 +750,10 @@ starts at 1. Auro-Matic Strength takes the range the receiver publishes
   Auro-3D mode, Dirac Live filter slot, Tactile Transducer (on/off, level,
   low-pass filter), and on Marantz M-DAX, DAC Filter and Illumination. Their
   command formats come from the denonavr library (M-DAX from Marantz's 2019
-  command list) and have not been tried on a receiver yet. A speaker preset
+  command list) and most have not been tried on a receiver yet. The Dirac
+  Live slots show the names of their filters once the receiver has sent
+  them (it does by itself after an input, sound mode or signal change); an
+  empty slot is left out. A speaker preset
   holds the whole speaker setup; when it changes, the integration reads the
   speaker sizes, distances, levels and crossovers again.
 - **Quick select buttons**: one per quick select the receiver reports, named
@@ -1114,8 +1120,8 @@ data:
 
 Returns the receiver's speaker and room setup as it reports it: speaker
 sizes (for the surround back and the subwoofer their presence, such as
-*NON* for none set up), and the crossovers, distances and levels of the
-speakers set up (the receiver also reports them for groups and channels
+*NON* for none set up), and the crossovers, distances (not while a Dirac
+Live filter is active) and levels of the speakers set up (the receiver also reports them for groups and channels
 without a speaker), the levels as calibrated (the channel adjust only on
 receivers that report no others), and
 the Audyssey, tone and subwoofer settings (`report`), with a readable

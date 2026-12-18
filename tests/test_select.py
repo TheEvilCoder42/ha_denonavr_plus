@@ -466,6 +466,57 @@ async def test_the_resolution_follows_the_receivers_list(
     assert state.attributes["options"] == ["auto", "480p_576p", "1080i", "720p", "1080p", "4k", "8k"]
 
 
+async def test_the_dirac_slots_carry_the_names_of_their_filters(
+    hass: HomeAssistant, receiver_network: Any
+) -> None:
+    """A Marantz AV 20 sends OPDLSSL<n>NAME by itself (mauko/MarantzHA protocol notes).
+
+    Slot 3 is empty; the plain option still selects (an older automation).
+    """
+
+    async def answering(
+        host: str, queries: list[str], on_line: Any, is_complete: Any, **kwargs: Any
+    ) -> None:
+        if "PSDIRAC ?" in queries:
+            on_line("PSDIRAC 1")
+
+    with patch("custom_components.denonavr_plus.avr.discovery.async_probe", answering):
+        entry = MockConfigEntry(
+            domain=DOMAIN, data={CONF_HOST: "192.0.2.10"}, minor_version=CONFIG_MINOR_VERSION
+        )
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        await async_enable(hass, entry, "select_dirac_filter")
+    select = entity_id(hass, entry, "select_dirac_filter")
+    plain = hass.states.get(select).attributes["options"]
+    assert len(plain) == 4
+    await _push(
+        hass,
+        "PSDIRAC 1",
+        "OPDLSSL1NAME ALeft-HigherLowerShelfs  ",
+        "OPDLSSL1IMP ON",
+        "OPDLSSL1TYP ART",
+        "OPDLSSL2NAME ArendalLeft",
+        "OPDLSSL3NAME ",
+        "OPDLSSL3IMP OFF",
+        "OPDLS END",
+    )
+    state = hass.states.get(select)
+    assert state.attributes["options"] == ["1 ALeft-HigherLowerShelfs", "2 ArendalLeft", plain[3]]
+    assert state.state == "1 ALeft-HigherLowerShelfs"
+    telnet = FakeTelnet.instances[-1]
+    telnet.sent.clear()
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": select, "option": "2 ArendalLeft"}, blocking=True
+    )
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": select, "option": plain[3]}, blocking=True
+    )
+    assert telnet.sent == ["PSDIRAC 2", "PSDIRAC OFF"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_the_sound_mode_select_shows_readable_names(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

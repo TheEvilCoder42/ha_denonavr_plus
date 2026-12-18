@@ -891,6 +891,27 @@ def test_distances_with_their_unit() -> None:
     assert state.channel_distances == {"FL": 4.17, "SLA": 3.12}
 
 
+def test_the_unit_of_the_distances_comes_with_them() -> None:
+    """SSSDESTP: M metres, F feet, S delays while a Dirac Live filter is active.
+
+    A Marantz AV 20 (mauko/MarantzHA protocol notes): 01M with Dirac off,
+    01S with a filter; an AVR-X3400H in the USA answered 01F.
+    """
+
+    parser, state = TelnetParser(load_profile(), Discovery()), AvrState()
+    assert state.distance_unit == "m"
+    assert parser.feed("SSSDESTP 01F", state)
+    assert state.distance_unit == "ft"
+    assert not parser.feed("SSSDESTP 01F", state)
+    parser.feed("SSSDESTP 01S", state)
+    assert state.distance_unit == "delay"
+    parser.feed("SSSDESTP 01M", state)
+    assert state.distance_unit == "m"
+    # An unknown letter changes nothing.
+    assert not parser.feed("SSSDESTP 01X", state)
+    assert state.distance_unit == "m" and state.channel_distances == {}
+
+
 def test_an_input_named_by_its_code_earlier_gets_its_readable_name() -> None:
     """Sources from the stored snapshot of 1.2.x, then the receiver's SSSOD."""
     from custom_components.denonavr_plus.avr.models import SourceDescriptor

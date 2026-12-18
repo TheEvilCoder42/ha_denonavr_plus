@@ -122,12 +122,14 @@
     "level_reference": 50.0,
     "volume_max_fallback": 98.0,
     "distance": {
-      "doc": "Speaker distance grammar. The wire value is the distance times 'divisor' (e.g. '0310' = 3.10 m). Range/step are Denon protocol facts, not device reported.",
+      "doc": "Speaker distance grammar. The wire value is the distance times 'divisor' (e.g. '0310' = 3.10 m). Range/step are Denon protocol facts, not device reported. The SSSDESTP line of the SSSDE answer gives the unit by its last letter ('units'): M metres, F feet, S delays instead of distances while a Dirac Live filter is active (a Marantz AV 20, mauko/MarantzHA protocol notes). Nine recorded receivers sent 01M, an AVR-X3400H in the USA 01F; that F means feet in the same hundredths is assumed. In feet the range goes to 'max_ft'.",
       "divisor": 100,
       "min": 0.0,
       "max": 18.0,
+      "max_ft": 60.0,
       "step": 0.1,
-      "unit": "m"
+      "unit": "m",
+      "units": {"M": "m", "F": "ft", "S": "delay"}
     },
     "crossover": {
       "speaker_selection": {"IDV": "Individual", "ALL": "All"},
@@ -1251,7 +1253,7 @@
     "auro_matic_preset": {"group": "surround", "scope": "answered", "kind": "enum", "query": "PSAUROPR ?", "prefix": "PSAUROPR ", "values": ["SMA", "MED", "LAR", "SPE", "MOV"], "labels": ["Small", "Medium", "Large", "Speech", "Movie"], "doc": "Auro-Matic 3D preset. Command format from the denonavr library (const.py, TelnetCommands); not yet tried on a receiver by this integration. Shown only when the receiver answers the query at setup."},
     "auro_matic_strength": {"group": "surround", "scope": "answered", "kind": "integer", "range_from": "AuroMatic3DStrength", "query": "PSAUROST ?", "prefix": "PSAUROST ", "width": 2, "min": 0, "max": 15, "step": 1, "doc": "Auro-Matic 3D strength, two digits. The range the receiver publishes in Deviceinfo.xml: the AVC-A10H and AVC-X3900H publish 0-15, the AVR-X4300H and AVC-X8500H 1-16 (as the 2015 X-series document). Without one 0-15, as on a Marantz AV 20, whose menu goes from 0 to 15 and which took PSAUROST 10 and 11 (issue #16), and as the denonavr library sends."},
     "auro_3d_mode": {"group": "surround", "scope": "answered", "kind": "enum", "query": "PSAUROMODE ?", "prefix": "PSAUROMODE ", "values": ["DRCT", "EXP"], "labels": ["Direct", "Channel Expansion"], "doc": "Auro-3D mode. Command format from the denonavr library (const.py, TelnetCommands); not yet tried on a receiver by this integration. Shown only when the receiver answers the query at setup."},
-    "dirac_filter": {"group": "audyssey", "scope": "answered", "kind": "enum", "query": "PSDIRAC ?", "prefix": "PSDIRAC ", "values": ["1", "2", "3", "OFF"], "labels": ["Slot 1", "Slot 2", "Slot 3", "Off"], "doc": "Dirac Live filter slot. Command format from the denonavr library (const.py, TelnetCommands); not yet tried on a receiver by this integration. Shown only when the receiver answers the query at setup."},
+    "dirac_filter": {"group": "audyssey", "scope": "answered", "kind": "enum", "query": "PSDIRAC ?", "prefix": "PSDIRAC ", "values": ["1", "2", "3", "OFF"], "labels": ["Slot 1", "Slot 2", "Slot 3", "Off"], "names_from": "dirac_slot_names", "doc": "Dirac Live filter slot. A Marantz AV 20 answers PSDIRAC 1/2/3/OFF and sends it when the slot changes (mauko/MarantzHA protocol notes). The slots carry the names of their filters (OPDLSSL<n>NAME, sent by the receiver itself): once known, the options are the slot and its name, an empty slot is left out. Shown only when the receiver answers the query at setup."},
     "mdax": {"group": "audio", "scope": "answered", "kind": "enum", "query": "PSMDAX ?", "prefix": "PSMDAX ", "values": ["OFF", "LOW", "MID", "HI"], "labels": ["Off", "Low", "Medium", "High"], "doc": "M-DAX (Marantz): OFF, LOW, MID, HI and PSMDAX ? for all five models of the Marantz FY20 AVR control protocol (Ver 3, 2019), and the Denon and Marantz AVR Remote apps (3.13.4) send the same four values; the denonavr library sends MED, which that table does not have. Not yet tried on a receiver by this integration. Shown only when the receiver answers the query at setup."},
     "dac_filter": {"group": "audio", "scope": "answered", "kind": "enum", "query": "PSDACFIL ?", "prefix": "PSDACFIL ", "values": ["MODE1", "MODE2"], "labels": ["Mode 1", "Mode 2"], "doc": "DAC filter (Marantz). Command format from the denonavr library (const.py, TelnetCommands); not yet tried on a receiver by this integration. Shown only when the receiver answers the query at setup."},
     "illumination": {"group": "system", "scope": "answered", "kind": "enum", "query": "ILB ?", "prefix": "ILB ", "values": ["AUTO", "BRI", "DIM", "DAR", "OFF"], "labels": ["Auto", "Bright", "Dim", "Dark", "Off"], "doc": "Illumination (Marantz). The ILB event broke the official integration's setup with HA 2026.2. Command format from the denonavr library (const.py, TelnetCommands); not yet tried on a receiver by this integration. Shown only when the receiver answers the query at setup."},

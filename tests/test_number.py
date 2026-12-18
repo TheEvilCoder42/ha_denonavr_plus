@@ -33,6 +33,40 @@ async def test_distances_and_eq_bands_start_disabled(
         assert registry_entry(hass, loaded_entry, key).disabled_by is not None, key
 
 
+@pytest.mark.assumed(
+    "that SSSDESTP 01F means feet in hundredths, as metres in 01M: an AVR-X3400H "
+    "in the USA answered 01F; setting a distance on it in feet would settle it"
+)
+async def test_distances_in_the_receivers_unit(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Feet where the receiver reports feet; none while a Dirac filter is active."""
+    await async_enable(hass, loaded_entry, "number_channel_distance_C")
+    number = entity_id(hass, loaded_entry, "number_channel_distance_C")
+    telnet = FakeTelnet.instances[-1]
+    telnet.push("SSSDEC 0360", "SSSDESTP 01F")
+    await asyncio.sleep(0.15)
+    await hass.async_block_till_done()
+    state = hass.states.get(number)
+    assert state is not None and state.attributes["unit_of_measurement"] == "ft"
+    assert float(state.state) == 3.6
+    assert state.attributes["max"] == 60
+    telnet.sent.clear()
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": number, "value": 3.2}, blocking=True
+    )
+    assert telnet.sent == ["SSSDEC 0320"]
+
+    # A Dirac Live filter: the values are delays (a Marantz AV 20).
+    telnet.push("SSSDEC 0121", "SSSDESTP 01S")
+    await asyncio.sleep(0.15)
+    await hass.async_block_till_done()
+    assert hass.states.get(number).state == "unavailable"
+    telnet.sent.clear()
+    await loaded_entry.runtime_data.device.async_set_channel_distance("C", 3.0)
+    assert telnet.sent == []
+
+
 async def test_setting_a_level_sends_its_command(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:
