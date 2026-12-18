@@ -684,6 +684,8 @@ def test_control_by_apps_is_read(parser_and_state: tuple[TelnetParser, AvrState]
         # The older layout: the range on AudioDelay itself, with StepValue.
         ("AVR-X2100W-2-Deviceinfo.xml", "AudioDelay", (0.0, 200.0)),
         ("AVC-X3700H-Deviceinfo-8080.xml", "ContainmentAmount", (1.0, 7.0)),
+        ("AVC-A10H-Deviceinfo-8080.xml", "AuroMatic3DStrength", (0.0, 15.0)),
+        ("AVR-X4300H-Deviceinfo-8080.xml", "AuroMatic3DStrength", (1.0, 16.0)),
     ],
 )
 def test_published_value_ranges_are_read(recording: str, path: str, expected: tuple[float, float]) -> None:
@@ -698,9 +700,8 @@ def test_published_value_ranges_are_read(recording: str, path: str, expected: tu
     meta = discovery.numeric_meta[path]
     assert (meta["min"], meta["max"], meta["step"]) == (*expected, 1.0)
     # Effect Level stays the profile's 0-15: receivers report PSEFF 00 although
-    # their Deviceinfo says 1-15. Auro-Matic Strength stays 1-16 for the same
-    # reason: the AVC-A10H describes 0-15, the AVR-X4300H and the 2015 document 1-16.
-    assert "EffectLevel" not in paths and "AuroMatic3DStrength" not in paths
+    # their Deviceinfo says 1-15.
+    assert "EffectLevel" not in paths
 
 
 def _capability_lines(model: str, query: str) -> list[str]:

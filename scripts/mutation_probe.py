@@ -903,6 +903,20 @@ MUTATIONS: tuple[Mutation, ...] = (
         ("tests/test_avr_command_test.py",),
     ),
     Mutation(
+        "D124", "Auro-Matic strength ignores the range the receiver publishes (issue #16)",
+        "avr/protocol_profile.json",
+        '"kind": "integer", "range_from": "AuroMatic3DStrength", "query": "PSAUROST ?"',
+        '"kind": "integer", "query": "PSAUROST ?"',
+        ("tests/test_number.py", "tests/test_avr_parser.py"),
+    ),
+    Mutation(
+        "D125", "Auro-Matic strength 1-16 without a published range (issue #16)",
+        "avr/protocol_profile.json",
+        '"width": 2, "min": 0, "max": 15, "step": 1, "doc": "Auro-Matic 3D strength',
+        '"width": 2, "min": 1, "max": 16, "step": 1, "doc": "Auro-Matic 3D strength',
+        ("tests/test_number.py",),
+    ),
+    Mutation(
         "D10", "the communication log holds only five minutes of tests",
         "avr/transport/telnet.py",
         "LOG_LINES = 1500",
