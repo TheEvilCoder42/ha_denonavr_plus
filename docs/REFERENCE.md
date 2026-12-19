@@ -659,8 +659,8 @@ starts at 1. Auro-Matic Strength takes the range the receiver publishes
   shows its distances in the setup report only). The distance is in the unit
   the receiver reports, metres or feet; while a Dirac Live filter is active
   the receiver reports delays instead, and the distances are unavailable.
-  Subwoofer Level is unavailable while the Subwoofer Switch is off: the
-  receiver ignores a new level then.
+  Subwoofer Level is unavailable while the Subwoofer Switch is off in
+  Stereo or Direct: the receiver ignores a new level then.
   And — on
   **Picture** — Contrast, Brightness, Saturation, Enhancer.
 - **Graphic EQ** (a sub‑device, when the receiver has one): the on/off, a

@@ -249,6 +249,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: DenonAvrConfigEntry) ->
     await command_results.CommandTestResults(hass, entry.entry_id, results.lock).async_remove()
     await move.store(hass, entry.entry_id).async_remove()
     await markers.async_remove(hass, entry.entry_id)
+    ma_setup.async_remove(hass, entry.entry_id)
     for issue in (move.ISSUE_AVAILABLE, move.ISSUE_CHECK):
         ir.async_delete_issue(hass, DOMAIN, f"{issue}_{entry.entry_id}")
     ir.async_delete_issue(hass, DOMAIN, zone_sources.issue_id(entry.entry_id))

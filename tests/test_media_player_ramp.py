@@ -65,6 +65,21 @@ async def test_volume_ramp_steps_to_the_level(
     assert telnet.sent == ["MV40"]
 
 
+async def test_a_zone_ramps_in_whole_db(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
+    hass.config_entries.async_update_entry(
+        loaded_entry, options={volume.OPT_OFFICIAL_SCALE: True}
+    )
+    await _push(hass, "PWON", "ZMON", "Z2ON", "Z250")
+    zone2 = entity_id(hass, loaded_entry, "media_player_zone2")
+    telnet = FakeTelnet.instances[-1]
+    telnet.echo = True
+    telnet.sent.clear()
+    with patch(_RAMP_INTERVAL, 0.01):
+        await _ramp(hass, zone2, 0.48, 0.1)
+        await _eventually(lambda: "Z248" in telnet.sent)
+    assert telnet.sent == ["Z249", "Z248"]
+
+
 async def test_a_volume_command_stops_the_ramp(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

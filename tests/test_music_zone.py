@@ -203,3 +203,24 @@ async def test_a_zone_no_longer_shown_falls_back_to_the_main_zone(
     # Unknown while the zone has not reported a volume.
     coordinator.data.zone("main").volume_raw = None
     assert music_zone.level(coordinator, {}) is None
+
+
+async def test_linking_the_network_input_shows_the_music_entities(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """They start hidden; a player linked to the network input brings them."""
+    from .common import registry_entry
+
+    keys = ("select_music_zone", "number_music_volume", "switch_music_zones", "switch_music_muted")
+    for key in keys:
+        assert registry_entry(hass, loaded_entry, key).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    hass.config_entries.async_update_entry(
+        loaded_entry,
+        options={
+            **loaded_entry.options,
+            "linked_players": {"NETWORK": {"player": "media_player.music_assistant"}},
+        },
+    )
+    await hass.async_block_till_done()
+    for key in keys:
+        assert registry_entry(hass, loaded_entry, key).disabled_by is None, key

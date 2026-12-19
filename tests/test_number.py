@@ -77,7 +77,13 @@ async def test_the_subwoofer_level_is_greyed_out_with_the_subwoofer_off(
 ) -> None:
     number = entity_id(hass, loaded_entry, "number_subwoofer_level")
     telnet = FakeTelnet.instances[-1]
-    telnet.push("PSSWL 50", "PSSWR OFF")
+    # PSSWR is set in Direct and Stereo only: a stale OFF elsewhere closes nothing.
+    telnet.push("PSSWL 50", "PSSWR OFF", "MSDOLBY AUDIO-DSUR")
+    await asyncio.sleep(0.15)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(number).state) == 0.0
+
+    telnet.push("MSSTEREO")
     await asyncio.sleep(0.15)
     await hass.async_block_till_done()
     assert hass.states.get(number).state == "unavailable"

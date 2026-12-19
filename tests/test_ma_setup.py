@@ -78,8 +78,40 @@ async def test_the_check_runs_at_start_and_goes_with_the_entry(
     assert await hass.config_entries.async_reload(loaded_entry.entry_id)
     await hass.async_block_till_done()
     assert _issue(hass, loaded_entry) is not None
+    # Kept over an unload, so that ignoring it lasts; removing the entry takes it.
     assert await hass.config_entries.async_unload(loaded_entry.entry_id)
+    assert _issue(hass, loaded_entry) is not None
+    assert await hass.config_entries.async_remove(loaded_entry.entry_id)
     assert _issue(hass, loaded_entry) is None
+
+
+async def test_music_assistant_loading_later_is_checked_and_an_ignore_lasts(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    music = MockConfigEntry(domain=ma_setup.MUSIC_ASSISTANT, state=ConfigEntryState.SETUP_RETRY)
+    music.add_to_hass(hass)
+    ma_setup.async_update_issue(hass, loaded_entry)
+    assert _issue(hass, loaded_entry) is None
+
+    # Music Assistant loads after Home Assistant has started.
+    music.mock_state(hass, ConfigEntryState.LOADED)
+    async_dispatcher_send(hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, music)
+    await hass.async_block_till_done()
+    assert _issue(hass, loaded_entry) is not None
+
+    # Ignored, then Music Assistant retries its setup: the ignore is kept.
+    ir.async_ignore_issue(hass, DOMAIN, ma_setup.issue_id(loaded_entry.entry_id), True)
+    music.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    async_dispatcher_send(hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, music)
+    music.mock_state(hass, ConfigEntryState.LOADED)
+    async_dispatcher_send(hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, music)
+    await hass.async_block_till_done()
+    issue = _issue(hass, loaded_entry)
+    assert issue is not None and issue.dismissed_version is not None
+    music.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
 def _ma_player(hass: HomeAssistant, unique_id: str, name: str) -> str:

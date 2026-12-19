@@ -360,10 +360,7 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         gives its volume as two digits. Zone 3 is taken to do the same.
         """
 
-        zone = self._zone(zone_id)
-        if zone is None or zone.is_main:
-            return self.volume_step
-        return ZONE_VOLUME_STEP
+        return self.volume_step if zone_id == "main" else ZONE_VOLUME_STEP
 
     @property
     def volume_absolute_max(self) -> float:

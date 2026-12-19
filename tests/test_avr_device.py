@@ -1228,6 +1228,12 @@ async def test_an_additional_zone_is_sent_whole_db(
     await device.async_set_volume_raw("zone2", 39.4)
 
     assert telnet.sent[:3] == ["MV325", "Z240", "Z239"]
+
+    # A ceiling on a half step rounds down, never past it.
+    telnet.sent.clear()
+    with patch.object(device, "volume_effective_max", return_value=60.5):
+        await device.async_set_volume_raw("zone2", 70)
+    assert telnet.sent[:1] == ["Z260"]
     assert device.zone_volume_step("main") == 0.5
     assert device.zone_volume_step("zone2") == 1.0
 

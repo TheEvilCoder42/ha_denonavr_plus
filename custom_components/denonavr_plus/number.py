@@ -112,10 +112,20 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(add_planned(coordinator, Platform.NUMBER, planned(coordinator, dict(entry.options))))
 
-#: A control the receiver drops silently while another one has this value:
-#: an AVR-X1700H ignores PSSWL nn with the subwoofer output off (PSSWR OFF) and
-#: echoes the old level (TheEvilCoder42/denonavr), so the slider is greyed out.
-_CLOSED_BY: dict[str, tuple[str, object]] = {"subwoofer_level": ("subwoofer_switch", False)}
+def _subwoofer_closed(values: dict[str, Any]) -> bool:
+    """The subwoofer output is off, so the receiver drops a new level.
+
+    An AVR-X1700H ignores PSSWL nn with PSSWR OFF and echoes the old level
+    (TheEvilCoder42/denonavr). PSSWR is a setting of Direct and Stereo only,
+    so it closes the level only there: a stale OFF in a surround mode does not.
+    """
+
+    mode = values.get("sound_mode")
+    return (
+        values.get("subwoofer_switch") is False
+        and isinstance(mode, str)
+        and ("STEREO" in mode or "DIRECT" in mode)
+    )
 
 
 class DenonAvrNumber(ProfileControlEntity, NumberEntity):
@@ -153,8 +163,7 @@ class DenonAvrNumber(ProfileControlEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        closed = _CLOSED_BY.get(self._spec.id)
-        if closed is not None and self.coordinator.data.values.get(closed[0]) is closed[1]:
+        if self._spec.id == "subwoofer_level" and _subwoofer_closed(self.coordinator.data.values):
             return False
         return super().available
 

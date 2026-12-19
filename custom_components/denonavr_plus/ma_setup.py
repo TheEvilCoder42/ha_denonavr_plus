@@ -25,10 +25,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.repairs import ConfirmRepairFlow
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryChange,
+    ConfigEntryState,
+)
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
 
 from . import linked_players, markers, music_zone
@@ -43,6 +50,8 @@ MUSIC_ASSISTANT = "music_assistant"
 ISSUE = "music_assistant_not_linked"
 #: The same, with a player found to link in one step.
 ISSUE_LINK = "music_assistant_link"
+#: Seconds after Music Assistant has loaded until its players are there.
+PLAYERS_SETTLE = 30
 
 
 def issue_id(entry_id: str) -> str:
@@ -54,6 +63,17 @@ def loaded(hass: HomeAssistant) -> bool:
 
     return any(
         entry.state is ConfigEntryState.LOADED
+        for entry in hass.config_entries.async_entries(MUSIC_ASSISTANT)
+    )
+
+
+def starting(hass: HomeAssistant) -> bool:
+    """Music Assistant is set up but not loaded yet (starting, or retrying)."""
+
+    return not loaded(hass) and any(
+        entry.state
+        in (ConfigEntryState.SETUP_IN_PROGRESS, ConfigEntryState.SETUP_RETRY, ConfigEntryState.NOT_LOADED)
+        and entry.disabled_by is None
         for entry in hass.config_entries.async_entries(MUSIC_ASSISTANT)
     )
 
@@ -109,6 +129,9 @@ def async_update_issue(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> None:
     """Raise the repair while Music Assistant has no player linked here, else remove it."""
 
     coordinator = entry.runtime_data
+    if starting(hass):
+        # Left as it is: deleting would forget that the user ignored it.
+        return
     if not needs_link(hass, coordinator):
         ir.async_delete_issue(hass, DOMAIN, issue_id(entry.entry_id))
         return
@@ -170,17 +193,45 @@ class LinkRepairFlow(ConfirmRepairFlow):
 
 @callback
 def async_start(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> CALLBACK_TYPE:
-    """Check once Home Assistant has started (Music Assistant loads in its own time)."""
+    """Check once Home Assistant has started, and whenever Music Assistant loads.
+
+    Music Assistant loads in its own time (a slow server retries setup), and
+    its players appear a moment after it has loaded, so the check runs again
+    then and once more after PLAYERS_SETTLE seconds. The repair is left in
+    place on unload, so that ignoring it lasts; async_remove deletes it.
+    """
+
+    pending: dict[str, CALLBACK_TYPE] = {}
 
     @callback
-    def started(_hass: HomeAssistant) -> None:
-        async_update_issue(hass, entry)
+    def check(_now: Any = None) -> None:
+        if entry.state in (ConfigEntryState.LOADED, ConfigEntryState.SETUP_IN_PROGRESS):
+            async_update_issue(hass, entry)
 
-    unsub = async_at_started(hass, started)
+    @callback
+    def changed(change: ConfigEntryChange, changed_entry: ConfigEntry) -> None:
+        if changed_entry.domain != MUSIC_ASSISTANT:
+            return
+        check()
+        if (cancel := pending.pop("later", None)) is not None:
+            cancel()
+        pending["later"] = async_call_later(hass, PLAYERS_SETTLE, check)
+
+    unsubs = [
+        async_at_started(hass, check),
+        async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed),
+    ]
 
     @callback
     def stop() -> None:
-        unsub()
-        ir.async_delete_issue(hass, DOMAIN, issue_id(entry.entry_id))
+        for unsub in (*unsubs, *pending.values()):
+            unsub()
 
     return stop
+
+
+@callback
+def async_remove(hass: HomeAssistant, entry_id: str) -> None:
+    """The receiver is removed: its repair goes too."""
+
+    ir.async_delete_issue(hass, DOMAIN, issue_id(entry_id))
