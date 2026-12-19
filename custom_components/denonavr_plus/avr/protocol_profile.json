@@ -804,7 +804,7 @@
       "values": ["OFF", "060", "070", "080"],
       "labels": ["Off", "-20 dB", "-10 dB", "0 dB"],
       "widths": [3, 2],
-      "doc": "Maximum master volume limit. SSVCTZMALIM; the numeric values are the master-volume scale (060=-20 dB, 070=-10 dB, 080=0 dB). The AVR-X2600H and AVR-X4000 take and report three digits, the AVR-X3400H reports 070 (command tests, capability checks). The AVR-X2700H reports two digits (60) and the AVC-X3700H took SSVCTZMALIM 70 (pixelpusher15/denon-connect, docs/PROTOCOL.md); the AVC-X4700H ignored 060 while it reported OFF; an AVR-X1700H takes 80 and ignores 080 (TheEvilCoder42/denonavr). Written in the receiver's own spelling once it has reported a number; until then three digits, then two if the receiver kept its value (widths). Core-scoped, no FuncName."
+      "doc": "Maximum master volume limit. SSVCTZMALIM; the numeric values are the master-volume scale (060=-20 dB, 070=-10 dB, 080=0 dB). The AVR-X2600H and AVR-X4000 take and report three digits, the AVR-X3400H reports 070 (command tests, capability checks). The AVR-X2700H reports two digits (60) and the AVC-X3700H took SSVCTZMALIM 70 (pixelpusher15/denon-connect, docs/PROTOCOL.md); the AVC-X4700H ignored 060 while it reported OFF; an AVR-X1700H takes 80 and ignores 080 and reports SSVCTZMALIM 60 (TheEvilCoder42/denonavr). Written in the receiver's own spelling once it has reported a number; until then three digits, then two if the receiver kept its value (widths). Core-scoped, no FuncName."
     },
     "muting_level": {
       "group": "volume",
@@ -893,12 +893,12 @@
       "subdevice": "zone2",
       "scope": "answered",
       "kind": "enum",
-      "query": "SSVCTZ2 ?",
+      "query": "SSVCTZ2S ?",
       "prefix": "SSVCTZ2SLIM ",
       "values": ["OFF", "060", "070", "080"],
       "labels": ["Off", "-20 dB", "-10 dB", "0 dB"],
       "widths": [3],
-      "doc": "Zone 2 volume limit, on the master-volume scale like the main zone's (060=-20 dB, 070=-10 dB, 080=0 dB). An AVR-X1700H takes only these three steps and only zero padded (SSVCTZ2SLIM 070; 70 is ignored), and pushes a change as SSVCTZ2SLIM 070 without a Z2 prefix (TheEvilCoder42/denonavr, Branch all-changes). The query SSVCTZ2 ? follows the main zone's SSVCTZMA ? and is not yet tried; shown only when the receiver answers it. Caps the zone's volume like MVMAX."
+      "doc": "Zone 2 volume limit, on the master-volume scale like the main zone's (060=-20 dB, 070=-10 dB, 080=0 dB). An AVR-X1700H takes only these three steps and only zero padded (SSVCTZ2SLIM 070; 70 is ignored), and pushes a change as SSVCTZ2SLIM 070 without a Z2 prefix (TheEvilCoder42/denonavr, Branch all-changes). The same AVR-X1700H (D400-9173-9071-9031) does not answer SSVCTZ2 ? but answers SSVCTZ2S ?, in standby too, with SSVCTZ2SLEV VAR, SSVCTZ2SLIM OFF, SSVCTZ2SMLV MUT and SSVCTZ2SPON LAS (only the limit is read here); shown only when the receiver answers it. Caps the zone's volume like MVMAX."
     },
     "zone2_hdmi_audio": {
       "group": "zone",

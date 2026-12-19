@@ -1238,18 +1238,19 @@ async def test_an_additional_zone_is_sent_whole_db(
     assert device.zone_volume_step("zone2") == 1.0
 
 
-@pytest.mark.assumed(
-    "SSVCTZ2SLIM with three digits and its push without a Z2 prefix are "
-    "TheEvilCoder42's measurements on an AVR-X1700H; the query SSVCTZ2 ? is "
-    "not yet tried. A capability check on a receiver with zone 2 would settle it"
-)
 async def test_zone2_has_its_own_volume_limit(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:
-    """Zone 2's limit caps the zone, written zero padded; the main zone keeps its own."""
+    """Zone 2's limit caps the zone, written zero padded; the main zone keeps its own.
+
+    An AVR-X1700H answers SSVCTZ2S ? with SSVCTZ2SLIM OFF, takes only
+    SSVCTZ2SLIM 070 (three digits) and pushes it without a Z2 prefix
+    (TheEvilCoder42, issue #23 and his denonavr fork).
+    """
     device = loaded_entry.runtime_data.device
     telnet = FakeTelnet.instances[-1]
-    telnet.push("SSVCTZ2SLIM 060")
+    # The whole answer to SSVCTZ2S ?; only the limit is read.
+    telnet.push("SSVCTZ2SLEV VAR", "SSVCTZ2SLIM 060", "SSVCTZ2SMLV MUT", "SSVCTZ2SPON LAS")
     await asyncio.sleep(0.05)
     telnet.sent.clear()
 

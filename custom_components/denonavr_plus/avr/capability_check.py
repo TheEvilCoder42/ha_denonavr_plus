@@ -209,7 +209,7 @@ QUERIES: tuple[tuple[str, str], ...] = (
     ("SSCFR ?", "Signal and setup"),
     ("SSQSNZMA ?", "Signal and setup"),
     ("SSVCTZMA ?", "Signal and setup"),
-    ("SSVCTZ2 ?", "Signal and setup"),
+    ("SSVCTZ2S ?", "Signal and setup"),
     ("SSSWM ?", "Signal and setup"),
     ("SSLFL ?", "Signal and setup"),
     ("SSHOS ?", "Signal and setup"),

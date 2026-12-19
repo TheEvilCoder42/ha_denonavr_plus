@@ -456,7 +456,9 @@ Notes:
   model and even for one model: on an AVC-X3700H the author of
   denon-connect ran two integrations side by side, while the author of
   Denon Advanced Audio reports collisions with a second telnet client on
-  the same model (see below). The probe script tests it on your receiver
+  the same model (see below). An AVR-X1700H takes three sessions but sends
+  every answer to every session, so each client also sees the others'
+  answers. The probe script tests it on your receiver
   ([test](protocol/09-status-diagnostics-and-discovery.md#test-concurrent-telnet-sessions)).
   Connect one integration or program to it at a time. The Denon and
   Marantz AVR Remote app counts too while its tuner screen is open.
