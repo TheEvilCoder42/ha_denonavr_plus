@@ -356,8 +356,20 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         )
 
     def volume_effective_max(self, zone_id: str = "main") -> float:
-        """The highest reachable raw volume: the receiver limit (MVMAX) or scale max."""
+        """The highest reachable raw volume: the receiver's limit or the scale max.
 
+        In the main zone the Volume Limit setting (SSVCTZMALIM) decides when
+        the receiver reports it: MVMAX wanders with limit off (AVR-X2600H
+        61.5-98, AVR-X4000 77), so the slider would move under a steady
+        volume (ol-iver/denonavr#393). MVMAX stays for receivers without it.
+        """
+
+        if zone_id == "main":
+            limit = self._state.values.get("volume_limit")
+            if limit == "OFF":
+                return self.volume_absolute_max
+            if isinstance(limit, str) and limit.isdigit():
+                return min(float(int(limit)), self.volume_absolute_max)
         raw_max = self._state.zone(zone_id).volume_max_raw
         return raw_max if raw_max else self.volume_absolute_max
 

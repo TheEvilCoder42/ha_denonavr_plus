@@ -71,3 +71,13 @@ def test_a_power_on_level_reads_like_the_volume(token: str | None, raw: float | 
     """A level, or None for the last volume, muted or nothing; 99 the minimum."""
 
     assert power_on_raw(token) == raw
+
+
+@pytest.mark.assumed(
+    "MV-- as the minimum is reported by a user of ol-iver/denonavr (#429), not "
+    "recorded here; turning a receiver of ours fully down would settle it"
+)
+def test_decode_volume_reads_two_dashes_as_the_minimum() -> None:
+    from custom_components.denonavr_plus.avr.codec import decode_volume
+
+    assert decode_volume("--") == 0.0

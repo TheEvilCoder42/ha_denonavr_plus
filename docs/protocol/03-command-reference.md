@@ -112,7 +112,7 @@ AVR-X2000.
 | `SSSPCSWM`, `SSSPCSWL` (in `SSSPC ?`) | Subwoofer mode `STD`/`DRC` (standard, directional) and layout `2LR`/`2FR` (left/right, front/rear) | LaserGuruGuy/denon_avr (recorded AVC-X3900H) |
 | `SSLFL ?` | Low-pass filter for LFE, three-digit Hz: `080`, `090`, `100`, `110`, `120`, `150`, `180`, `200`, `250` | this integration; read and written on the AVR-X3600H |
 | `SSSWM ?` | Subwoofer mode `LFE` or `L+M` (LFE + Main) | this integration; read and written on the AVR-X3600H |
-| `SSVCTZMA ?` | Main zone volume settings, one line each: `SSVCTZMADIS` scale `REL`/`ABS`, `SSVCTZMALIM` limit `OFF`/`060`/`070`/`080` (the AVR-X2700H and the AVC-X3900H answer and take two digits, `60`), `SSVCTZMAMLV` muting level `MUT`/`040`, `SSVCTZMAPON` power-on volume (`LAS` for the last one, or a volume such as `36`). `MVMAX` follows the limit (`MVMAX 60` with the limit at `60`, AVR-X2700H) | this integration; read and written on the AVR-X3600H and the AVR-X2700H |
+| `SSVCTZMA ?` | Main zone volume settings, one line each: `SSVCTZMADIS` scale `REL`/`ABS`, `SSVCTZMALIM` limit `OFF`/`060`/`070`/`080` (the AVR-X2700H and the AVC-X3900H answer and take two digits, `60`), `SSVCTZMAMLV` muting level `MUT`/`040`, `SSVCTZMAPON` power-on volume (`LAS` for the last one, or a volume such as `36`). `MVMAX` follows the limit (`MVMAX 60` with the limit at `60`, AVR-X2700H); with the limit off it wanders (AVR-X2600H `98` and `695`, AVR-X4000 `77`), so the volume scale takes the limit, not `MVMAX`. `MV--` is the minimum (ol-iver/denonavr#429) | this integration; read and written on the AVR-X3600H and the AVR-X2700H |
 
 The integration reads `SYSDVIN`/`SYSDVOUT` and `SSINFSIGHDR` for its video
 sensors, `SSINFAISFOR` for the audio format.

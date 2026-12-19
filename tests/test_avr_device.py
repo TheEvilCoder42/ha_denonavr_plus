@@ -1179,3 +1179,31 @@ async def test_a_receiver_of_2011_gets_4_s_after_power_on(
     await device.async_stop()
     await device.async_start()
     assert telnet.power_on_settle == 4.0
+
+
+@pytest.mark.assumed(
+    "that the receiver takes a volume above a wandering MVMAX with the limit off "
+    "is not confirmed; setting MV above MVMAX on the AVR-X2600H would settle it"
+)
+async def test_the_volume_limit_not_mvmax_tops_the_main_scale() -> None:
+    """MVMAX wanders with Volume Limit off (AVR-X2600H MVMAX 695 at MV16)."""
+    import aiohttp
+
+    from custom_components.denonavr_plus.avr import DenonAvrDevice
+
+    async with aiohttp.ClientSession() as session:
+        device = DenonAvrDevice(session, "192.0.2.10")
+        top = device.volume_absolute_max
+        parser_lines = ("MV16", "MVMAX 695")
+        for line in parser_lines:
+            device._parser.feed(line, device.state)
+        # A receiver without the setting: MVMAX as before.
+        assert device.volume_effective_max("main") == 69.5
+        device._parser.feed("SSVCTZMALIM OFF", device.state)
+        assert device.volume_effective_max("main") == top
+        device._parser.feed("SSVCTZMALIM 060", device.state)
+        assert device.volume_effective_max("main") == 60.0
+        device._parser.feed("SSVCTZMALIM 70", device.state)
+        assert device.volume_effective_max("main") == 70.0
+        # Zone 2 is not limited by the main zone's setting.
+        assert device.volume_effective_max("zone2") == top

@@ -45,7 +45,7 @@ profile for scaling, e.g. master volume `MV` uses 2-digit + optional half-step).
 | Token | Function | Values | Coverage |
 |-------|----------|--------|----------|
 | `MV` | Master volume | `00`–`99` (+`5` half-step), `UP`, `DOWN`, `?` | `[x]` main_volume |
-| `MVMAX` | Volume ceiling (reported) | `nn` | `[x]` used for scaling |
+| `MVMAX` | Volume ceiling (reported) | `nn` | `[x]` used for scaling only where the receiver has no Volume Limit (`SSVCTZMALIM`): with the limit off it wanders (AVR-X2600H, AVR-X4000) |
 | `MU` | Main mute | `ON`, `OFF`, `?` | `[x]` main_mute |
 | `SSVCTZMADIS` | Volume display scale | `REL`, `ABS` | `[x]` volume_scale |
 | `SSVCTZMALIM` | Volume limit | `OFF`,`060`,`070`,`080` | `[x]` volume_limit |
