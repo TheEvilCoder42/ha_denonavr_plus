@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "Music Assistant nie jest połączony z {title}",
       "description": "Music Assistant jest skonfigurowany, ale wejście sieciowe {title} nie ma połączonego odtwarzacza. Music Assistant włącza strefę i odtwarza, ale karta amplitunera nie pokazuje, co gra, a wyłączenie strefy go nie wstrzymuje.\n\n1. Tutaj, w Konfiguruj → Odtwarzanie, połącz wejście sieciowe z odtwarzaczem amplitunera w Music Assistant.\n2. W Music Assistant, w ustawieniach odtwarzacza, sterowanie odtwarzaczem: zasilanie {power}, głośność {volume}, wyciszenie {mute}. Najpierw zaimportuj je w ustawieniach dostawcy Home Assistant w Music Assistant.\n\nKomunikat zniknie, gdy wejście sieciowe zostanie połączone."
+    },
+    "music_assistant_link": {
+      "title": "Połącz Music Assistant z {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Połącz odtwarzacz",
+            "description": "Music Assistant jest skonfigurowany, ale wejście sieciowe {title} nie ma połączonego odtwarzacza. Znaleziono: {player}. Wyślij, aby go połączyć; karta amplitunera pokaże wtedy, co gra Music Assistant, a wyłączenie strefy go wstrzyma.\n\nNastępnie w Music Assistant, w ustawieniach odtwarzacza, sterowanie odtwarzaczem: zasilanie {power}, głośność {volume}, wyciszenie {mute}. Najpierw zaimportuj je w ustawieniach dostawcy Home Assistant w Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Połączenie nie jest teraz możliwe: amplituner nie jest załadowany lub odtwarzacza już nie ma. Połącz go w Konfiguruj → Odtwarzanie."
+        }
+      }
     }
   },
   "selector": {

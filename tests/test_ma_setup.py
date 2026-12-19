@@ -7,6 +7,7 @@ from collections.abc import Iterator
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -79,3 +80,50 @@ async def test_the_check_runs_at_start_and_goes_with_the_entry(
     assert _issue(hass, loaded_entry) is not None
     assert await hass.config_entries.async_unload(loaded_entry.entry_id)
     assert _issue(hass, loaded_entry) is None
+
+
+def _ma_player(hass: HomeAssistant, unique_id: str, name: str) -> str:
+    item = er.async_get(hass).async_get_or_create("media_player", "music_assistant", unique_id)
+    hass.states.async_set(item.entity_id, "idle", {"friendly_name": name})
+    return item.entity_id
+
+
+async def test_the_player_found_is_linked_in_one_step(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, music_assistant: MockConfigEntry
+) -> None:
+    from homeassistant.components.repairs import DOMAIN as REPAIRS, repairs_flow_manager
+    from homeassistant.data_entry_flow import FlowResultType
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, REPAIRS, {})
+    # Music Assistant's player made of this receiver's own player is never offered.
+    _ma_player(hass, entity_id(hass, loaded_entry, "media_player_main"), loaded_entry.title)
+    player = _ma_player(hass, "a1b2c3d4e5f6", f"Living room {loaded_entry.title}")
+    ma_setup.async_update_issue(hass, loaded_entry)
+    issue = _issue(hass, loaded_entry)
+    assert issue is not None and issue.is_fixable
+    assert issue.translation_key == ma_setup.ISSUE_LINK
+    assert issue.translation_placeholders["player"] == player
+
+    manager = repairs_flow_manager(hass)
+    assert manager is not None
+    result = await manager.async_init(DOMAIN, data={"issue_id": ma_setup.issue_id(loaded_entry.entry_id)})
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "confirm")
+    result = await manager.async_configure(result["flow_id"], {})
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert loaded_entry.options["linked_players"]["NETWORK"]["player"] == player
+    assert _issue(hass, loaded_entry) is None
+
+
+async def test_linking_when_the_player_is_gone_points_to_the_options(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    flow = ma_setup.LinkRepairFlow(loaded_entry.entry_id, "media_player.gone")
+    flow.hass = hass
+    result = await flow.async_step_confirm({})
+    assert result["reason"] == "music_assistant_link_not_possible"
+    flow = ma_setup.LinkRepairFlow("missing", "media_player.gone")
+    flow.hass = hass
+    result = await flow.async_step_confirm({})
+    assert result["reason"] == "music_assistant_link_not_possible"

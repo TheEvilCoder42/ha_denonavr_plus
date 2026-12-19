@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "Music Assistant n'est pas lié à {title}",
       "description": "Music Assistant est configuré, mais l'entrée réseau de {title} n'a aucun lecteur lié. Music Assistant allume la zone et joue, mais la carte du récepteur n'affiche pas ce qui joue et éteindre la zone ne le met pas en pause.\n\n1. Ici, sous Configurer → Lecture, liez l'entrée réseau au lecteur du récepteur dans Music Assistant.\n2. Dans Music Assistant, dans les réglages du lecteur, commandes du lecteur : alimentation {power}, volume {volume}, sourdine {mute}. Importez-les d'abord dans les réglages du fournisseur Home Assistant de Music Assistant.\n\nLe message disparaît dès que l'entrée réseau est liée."
+    },
+    "music_assistant_link": {
+      "title": "Lier Music Assistant à {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Lier le lecteur",
+            "description": "Music Assistant est configuré, mais l'entrée réseau de {title} n'a aucun lecteur lié. Trouvé : {player}. Validez pour le lier ; la carte du récepteur affichera alors ce que joue Music Assistant, et éteindre la zone le mettra en pause.\n\nEnsuite, dans Music Assistant, dans les réglages du lecteur, commandes du lecteur : alimentation {power}, volume {volume}, sourdine {mute}. Importez-les d'abord dans les réglages du fournisseur Home Assistant de Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Impossible de lier pour l'instant : le récepteur n'est pas chargé ou le lecteur a disparu. Liez-le sous Configurer → Lecture."
+        }
+      }
     }
   },
   "selector": {

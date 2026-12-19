@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "O Music Assistant não está ligado a {title}",
       "description": "O Music Assistant está configurado, mas a entrada de rede de {title} não tem leitor ligado. O Music Assistant liga a zona e toca, mas o cartão do recetor não mostra o que toca e desligar a zona não o pausa.\n\n1. Aqui, em Configurar → Reprodução, ligue a entrada de rede ao leitor do recetor no Music Assistant.\n2. No Music Assistant, nas definições do leitor, controlos do leitor: energia {power}, volume {volume}, silêncio {mute}. Importe-os primeiro nas definições do fornecedor Home Assistant do Music Assistant.\n\nA mensagem desaparece assim que a entrada de rede estiver ligada."
+    },
+    "music_assistant_link": {
+      "title": "Ligar o Music Assistant a {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ligar o leitor",
+            "description": "O Music Assistant está configurado, mas a entrada de rede de {title} não tem leitor ligado. Encontrado: {player}. Submeta para o ligar; o cartão do recetor mostra então o que o Music Assistant toca, e desligar a zona pausa-o.\n\nDepois, no Music Assistant, nas definições do leitor, controlos do leitor: energia {power}, volume {volume}, silêncio {mute}. Importe-os primeiro nas definições do fornecedor Home Assistant do Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Não é possível ligar agora: o recetor não está carregado ou o leitor desapareceu. Ligue-o em Configurar → Reprodução."
+        }
+      }
     }
   },
   "selector": {

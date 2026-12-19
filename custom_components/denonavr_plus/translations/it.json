@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "Music Assistant non è collegato a {title}",
       "description": "Music Assistant è configurato, ma l'ingresso di rete di {title} non ha un lettore collegato. Music Assistant accende la zona e riproduce, ma la scheda del ricevitore non mostra cosa suona e spegnere la zona non lo mette in pausa.\n\n1. Qui, in Configura → Riproduzione, collega l'ingresso di rete al lettore del ricevitore in Music Assistant.\n2. In Music Assistant, nelle impostazioni del lettore, controlli del lettore: accensione {power}, volume {volume}, muto {mute}. Importali prima nelle impostazioni del provider Home Assistant di Music Assistant.\n\nIl messaggio scompare non appena l'ingresso di rete è collegato."
+    },
+    "music_assistant_link": {
+      "title": "Collega Music Assistant a {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Collega il lettore",
+            "description": "Music Assistant è configurato, ma l'ingresso di rete di {title} non ha un lettore collegato. Trovato: {player}. Invia per collegarlo; la scheda del ricevitore mostrerà cosa riproduce Music Assistant e spegnere la zona lo metterà in pausa.\n\nPoi, in Music Assistant, nelle impostazioni del lettore, controlli del lettore: accensione {power}, volume {volume}, muto {mute}. Importali prima nelle impostazioni del provider Home Assistant di Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Il collegamento non è possibile ora: il ricevitore non è caricato o il lettore non esiste più. Collegalo in Configura → Riproduzione."
+        }
+      }
     }
   },
   "selector": {

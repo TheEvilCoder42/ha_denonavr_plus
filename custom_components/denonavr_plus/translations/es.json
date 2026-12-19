@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "Music Assistant no está vinculado a {title}",
       "description": "Music Assistant está configurado, pero la entrada de red de {title} no tiene ningún reproductor vinculado. Music Assistant enciende la zona y reproduce, pero la tarjeta del receptor no muestra lo que suena y apagar la zona no lo pausa.\n\n1. Aquí, en Configurar → Reproducción, vincula la entrada de red al reproductor del receptor en Music Assistant.\n2. En Music Assistant, en los ajustes del reproductor, controles del reproductor: encendido {power}, volumen {volume}, silencio {mute}. Impórtalos antes en los ajustes del proveedor Home Assistant de Music Assistant.\n\nEl mensaje desaparece en cuanto la entrada de red está vinculada."
+    },
+    "music_assistant_link": {
+      "title": "Vincular Music Assistant a {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Vincular el reproductor",
+            "description": "Music Assistant está configurado, pero la entrada de red de {title} no tiene ningún reproductor vinculado. Encontrado: {player}. Envía para vincularlo; la tarjeta del receptor mostrará lo que reproduce Music Assistant y apagar la zona lo pausará.\n\nDespués, en Music Assistant, en los ajustes del reproductor, controles del reproductor: encendido {power}, volumen {volume}, silencio {mute}. Impórtalos antes en los ajustes del proveedor Home Assistant de Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "No se puede vincular ahora: el receptor no está cargado o el reproductor ya no existe. Vincúlalo en Configurar → Reproducción."
+        }
+      }
     }
   },
   "selector": {

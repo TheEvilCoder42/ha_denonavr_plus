@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "Music Assistant is niet gekoppeld aan {title}",
       "description": "Music Assistant is ingesteld, maar de netwerkingang van {title} heeft geen gekoppelde speler. Music Assistant zet de zone dan wel aan en speelt, maar de kaart van de receiver toont niet wat er speelt en de zone uitzetten pauzeert het niet.\n\n1. Koppel hier onder Configureren → Afspelen de netwerkingang aan de speler van de receiver in Music Assistant.\n2. In Music Assistant, bij de instellingen van de speler, spelerbediening: aan/uit {power}, volume {volume}, dempen {mute}. Importeer ze eerst in de instellingen van de Home Assistant-provider van Music Assistant.\n\nDe melding verdwijnt zodra de netwerkingang gekoppeld is."
+    },
+    "music_assistant_link": {
+      "title": "Music Assistant koppelen aan {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Speler koppelen",
+            "description": "Music Assistant is ingesteld, maar de netwerkingang van {title} heeft geen gekoppelde speler. Gevonden: {player}. Verstuur om hem te koppelen; de kaart van de receiver toont dan wat Music Assistant speelt, en de zone uitzetten pauzeert het.\n\nDaarna in Music Assistant, bij de instellingen van de speler, spelerbediening: aan/uit {power}, volume {volume}, dempen {mute}. Importeer ze eerst in de instellingen van de Home Assistant-provider van Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Koppelen kan nu niet: de receiver is niet geladen of de speler bestaat niet meer. Koppel hem onder Configureren → Afspelen."
+        }
+      }
     }
   },
   "selector": {

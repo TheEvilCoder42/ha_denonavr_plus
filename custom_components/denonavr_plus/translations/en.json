@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "Music Assistant is not linked to {title}",
       "description": "Music Assistant is set up, but the network input of {title} has no linked player. Music Assistant then switches the zone on and plays, but the receiver's card does not show what it plays, and switching the zone off does not pause it.\n\n1. Here, under Configure → Playback, link the network input to Music Assistant's player of the receiver.\n2. In Music Assistant, under the player's settings, Player controls: power control {power}, volume control {volume}, mute control {mute}. Import them first in the settings of Music Assistant's Home Assistant provider.\n\nThe message disappears once the network input is linked."
+    },
+    "music_assistant_link": {
+      "title": "Link Music Assistant to {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Link the player",
+            "description": "Music Assistant is set up, but the network input of {title} has no linked player. Found: {player}. Submit to link it; the receiver's card then shows what Music Assistant plays, and switching the zone off pauses it.\n\nThen, in Music Assistant, under the player's settings, Player controls: power control {power}, volume control {volume}, mute control {mute}. Import them first in the settings of Music Assistant's Home Assistant provider."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Linking is not possible right now: the receiver is not loaded or the player is gone. Link it under Configure → Playback."
+        }
+      }
     }
   },
   "selector": {

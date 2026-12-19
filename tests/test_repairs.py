@@ -217,7 +217,7 @@ async def test_every_fixable_repair_has_its_flow() -> None:
         # The translation key named after each is_fixable=True, as a constant.
         for name in re.findall(r"is_fixable=True,.*?translation_key=([\w.]+)", text, re.S):
             keys.add((path.stem, name))
-    assert len(keys) == len(repairs.FIX_FLOWS) == 5
+    assert len(keys) == len(repairs.FIX_FLOWS) == 6
 
 
 async def test_a_repair_without_a_flow_is_an_error(hass: HomeAssistant) -> None:

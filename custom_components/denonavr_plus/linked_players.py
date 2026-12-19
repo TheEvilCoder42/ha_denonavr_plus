@@ -229,6 +229,31 @@ _GENERIC_INPUTS = frozenset(
 )
 
 
+def own_players(hass: HomeAssistant, entry_id: str) -> list[str]:
+    """A receiver's media players, and Music Assistant's players made of them.
+
+    Music Assistant's "Home Assistant MediaPlayers" provider builds a player
+    from a Home Assistant media player and names it by that entity id; its
+    Music Assistant entity has it as unique id. Linked to the network input,
+    play would go back and forth between the two, so they are left out too.
+    """
+
+    registry = er.async_get(hass)
+    own = [
+        item.entity_id
+        for item in er.async_entries_for_config_entry(registry, entry_id)
+        if item.domain == "media_player"
+    ]
+    wrapped = [
+        item.entity_id
+        for item in registry.entities.values()
+        if item.platform == "music_assistant"
+        and item.domain == "media_player"
+        and item.unique_id in own
+    ]
+    return own + wrapped
+
+
 def _words(name: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", name.lower())
 

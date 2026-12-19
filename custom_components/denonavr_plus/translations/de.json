@@ -1940,6 +1940,20 @@
     "music_assistant_not_linked": {
       "title": "Music Assistant ist nicht mit {title} verknüpft",
       "description": "Music Assistant ist eingerichtet, aber der Netzwerkeingang von {title} hat keinen verknüpften Player. Music Assistant schaltet die Zone dann zwar ein und spielt, aber die Karte des Receivers zeigt nicht, was läuft, und Ausschalten der Zone pausiert es nicht.\n\n1. Hier unter Konfigurieren → Wiedergabe den Netzwerkeingang mit dem Player des Receivers aus Music Assistant verknüpfen.\n2. In Music Assistant in den Einstellungen des Players unter Player-Steuerung: Ein/Aus {power}, Lautstärke {volume}, Stumm {mute}. Diese zuerst in den Einstellungen des Home-Assistant-Providers von Music Assistant importieren.\n\nDie Meldung verschwindet, sobald der Netzwerkeingang verknüpft ist."
+    },
+    "music_assistant_link": {
+      "title": "Music Assistant mit {title} verknüpfen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Player verknüpfen",
+            "description": "Music Assistant ist eingerichtet, aber der Netzwerkeingang von {title} hat keinen verknüpften Player. Gefunden: {player}. Absenden verknüpft ihn; die Karte des Receivers zeigt dann, was Music Assistant spielt, und Ausschalten der Zone pausiert es.\n\nDanach in Music Assistant in den Einstellungen des Players unter Player-Steuerung: Ein/Aus {power}, Lautstärke {volume}, Stumm {mute}. Diese zuerst in den Einstellungen des Home-Assistant-Providers von Music Assistant importieren."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Verknüpfen geht gerade nicht: Der Receiver ist nicht geladen oder der Player ist weg. Unter Konfigurieren → Wiedergabe verknüpfen."
+        }
+      }
     }
   },
   "selector": {
