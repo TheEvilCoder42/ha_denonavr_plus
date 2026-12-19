@@ -92,5 +92,6 @@ advertises the capability, so every item below is additive and self-gating.
   extend the table once that device's setup data is available.
 - **may — goform AppCommand.** The `/goform/AppCommand.xml` batch API answers
   only when a line break follows the XML declaration (an AVR-X1700H returns an
-  empty `<rx></rx>` without it). It could replace some polling. Not needed today
-  (telnet push + StatusLite cover it).
+  empty `<rx></rx>` without it). While telnet is down it replaces the StatusLite
+  page of every zone but the main one; it could replace more polling. Not
+  needed today (telnet push + StatusLite cover it).

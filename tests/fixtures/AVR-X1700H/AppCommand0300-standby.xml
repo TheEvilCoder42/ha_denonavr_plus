@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<rx>
+<cmd>
+<name>GetAudyssey</name>
+<list>
+<param name="multeq" control="2">3</param>
+<param name="dynamiceq" control="2">1</param>
+<param name="dynamicvol" control="2">0</param>
+</list>
+</cmd>
+<cmd>
+<name>GetAudioDelay</name>
+<list>
+<param name="audiodelay" control="2">0</param>
+</list>
+</cmd>
+<cmd>
+<name>GetSurroundParameter</name>
+<list>
+<param name="lfe" control="0"></param>
+<param name="sw" control="0"></param>
+</list>
+</cmd>
+<cmd>
+<name>GetSpeakerPreset</name>
+<list>
+<param name="preset" control="2">2</param>
+</list>
+</cmd>
+</rx>

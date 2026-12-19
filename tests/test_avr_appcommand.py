@@ -2,11 +2,30 @@
 
 from __future__ import annotations
 
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
 import pytest
 
 from custom_components.denonavr_plus.avr import appcommand
 
 from .conftest import deviceinfo
+
+
+#: The answers to STATUS_REQUEST's getters after the zones', empty.
+TAIL_COUNT = len(appcommand.STATUS_GETTERS) - 2
+TAIL = "<cmd/>" * TAIL_COUNT
+
+
+def x1700h(name: str, answers: int | None = None) -> str:
+    """An AVR-X1700H answer (fixtures/AVR-X1700H), cut to its first answers if given."""
+    text = (Path(__file__).parent / "fixtures" / "AVR-X1700H" / name).read_text(encoding="utf-8")
+    if answers is None:
+        return text
+    root = ET.fromstring(text)
+    for extra in list(root)[answers:]:
+        root.remove(extra)
+    return ET.tostring(root, encoding="unicode")
 
 
 def test_tone_control_as_an_avr_x4100w_answers() -> None:
@@ -193,3 +212,33 @@ def test_a_request_in_the_layout_of_the_app() -> None:
         " </cmd>\n"
         "</tx>\n"
     )
+
+
+def test_the_zones_as_an_avr_x1700h_answers_in_standby() -> None:
+    """Every zone's power, volume, source and mute in one read, as StatusLite gives them."""
+    text = x1700h("AppCommand-standby.xml", answers=6 + TAIL_COUNT)
+    values, zones = appcommand.parse_status(text)
+    assert values == {"sound_mode_display": "Dolby Audio - Dolby Surround"}
+    assert zones == {
+        1: {"power": False, "volume_db": -42.0, "source": "GAME", "muted": False},
+        2: {"power": False, "volume_db": -40.0, "source": "SOURCE", "muted": False},
+    }
+
+
+def test_an_unreadable_status_answer_gives_no_zones() -> None:
+    """Six commands in one <tx> got <error>1</error> from an AVR-X1700H."""
+    assert appcommand.parse_status("<rx><error>1</error></rx>") == ({}, {})
+
+
+def test_a_zone_value_the_receiver_leaves_out_stays_out() -> None:
+    text = (
+        "<rx><cmd/><cmd/>"
+        "<cmd><zone1>ON</zone1><zone2></zone2></cmd>"
+        "<cmd><zone1><volume>--</volume></zone1><zone2><volume>-30.5</volume></zone2></cmd>"
+        "<cmd><zone1><source></source></zone1><other/></cmd>"
+        f"<cmd><zone1>on</zone1></cmd>{TAIL}</rx>"
+    )
+    assert appcommand.parse_status(text)[1] == {
+        1: {"power": True, "muted": True},
+        2: {"volume_db": -30.5},
+    }

@@ -15,14 +15,23 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.denonavr_plus.avr import appcommand
 from custom_components.denonavr_plus.avr.transport import GoformClient
 
 from .fakes import FakeTelnet
 
+_ZONES = (
+    "<cmd><zone1>ON</zone1><zone2>ON</zone2></cmd>"
+    "<cmd><zone1><volume>-40.0</volume></zone1><zone2><volume>-35</volume></zone2></cmd>"
+    "<cmd><zone1><source>CD</source></zone1><zone2><source>TUNER</source></zone2></cmd>"
+    "<cmd><zone1>off</zone1><zone2>on</zone2></cmd>"
+)
+#: The answers to STATUS_REQUEST's getters after the zones', empty.
+_TAIL = "<cmd/>" * (len(appcommand.STATUS_GETTERS) - 2)
 _TONE_AND_MODE = (
     "<rx><cmd><surround>Multi Ch Stereo  </surround></cmd>"
     "<cmd><status>1</status><adjust>1</adjust><basslevel>+2dB</basslevel>"
-    "<treblelevel>-1dB</treblelevel></cmd></rx>"
+    f"<treblelevel>-1dB</treblelevel></cmd>{_ZONES}{_TAIL}</rx>"
 )
 _AUDYSSEY = (
     '<rx><cmd><list><param name="multeq">1</param><param name="dynamiceq">0</param>'
@@ -105,7 +114,10 @@ async def test_values_read_over_http_follow_the_page_and_yield_to_telnet(
     ):
         await device.async_poll()
         assert device.state.values["bass"] == 2.0
-        no_tone = "<rx><cmd><surround>Direct</surround></cmd><cmd><status>0</status></cmd></rx>"
+        no_tone = (
+            "<rx><cmd><surround>Direct</surround></cmd><cmd><status>0</status></cmd>"
+            f"{_ZONES}{_TAIL}</rx>"
+        )
         post.side_effect = lambda path, body: (
             _AUDYSSEY if path.endswith("AppCommand0300.xml") else no_tone
         )
@@ -147,3 +159,42 @@ async def test_older_receivers_are_asked_only_what_their_level_has(
     ):
         await device.async_poll()
     assert post.await_count == posts
+
+
+async def test_the_other_zones_come_from_the_appcommand_read(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Zone 2 needs no StatusLite page of its own while AppCommand.xml answers."""
+    device = loaded_entry.runtime_data.device
+    zone2 = next(zone for zone in device.discovery.zones if not zone.is_main)
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = False
+    status = AsyncMock(return_value={"power": True})
+    with (
+        patch.object(GoformClient, "async_get_status", status),
+        patch.object(GoformClient, "async_post", AsyncMock(side_effect=_answers)),
+    ):
+        await device.async_poll()
+    assert [call.args[0] for call in status.await_args_list] == [device._zone_status_path(1)]
+    state = device.state.zone(zone2.id)
+    assert (state.power, state.source, state.muted) == (True, "TUNER", True)
+
+
+async def test_the_zones_fall_back_to_statuslite_when_appcommand_does_not_answer(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """An empty <rx></rx> (a receiver that does not know the getters) reads each zone's page."""
+    device = loaded_entry.runtime_data.device
+    zone2 = next(zone for zone in device.discovery.zones if not zone.is_main)
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = False
+    status = AsyncMock(return_value={"power": True, "source": "DVD"})
+    with (
+        patch.object(GoformClient, "async_get_status", status),
+        patch.object(GoformClient, "async_post", AsyncMock(return_value="<rx></rx>")),
+    ):
+        await device.async_poll()
+    assert device._zone_status_path(zone2.index) in [
+        call.args[0] for call in status.await_args_list
+    ]
+    assert device.state.zone(zone2.id).source == "DVD"

@@ -237,12 +237,59 @@ def parse(getters: Sequence[Getter], text: str | None) -> dict[str, object]:
     """The values of an answer to request() for these getters; {} if unreadable."""
 
     elements = answers(text, len(getters))
-    if elements is None:
-        return {}
+    return {} if elements is None else _values(getters, elements)
+
+
+def _values(getters: Sequence[Getter], elements: Sequence[ET.Element]) -> dict[str, object]:
     values: dict[str, object] = {}
     for getter, element in zip(getters, elements, strict=True):
         values.update(getter.parse(element))
     return values
+
+
+def parse_status(
+    text: str | None,
+) -> tuple[dict[str, object], dict[int, dict[str, object]]]:
+    """The values and the zones' status from the answer to STATUS_REQUEST.
+
+    Each zone's status has the keys of a StatusLite page (power, volume_db,
+    source, muted), by zone number (1 is the main zone). Both are empty when
+    the answer cannot be read.
+    """
+
+    elements = answers(text, len(STATUS_GETTERS) + len(_ZONE_CMDS))
+    if elements is None:
+        return {}, {}
+    count = len(STATUS_GETTERS)
+    return _values(STATUS_GETTERS, elements[:count]), _zones(elements[count:])
+
+
+def _zones(elements: Sequence[ET.Element]) -> dict[int, dict[str, object]]:
+    """GetAllZonePowerStatus, -Volume, -Source and -MuteStatus, as StatusLite reads them."""
+
+    power, volume, source, mute = elements
+    zones: dict[int, dict[str, object]] = {}
+
+    def zone(tag: str) -> dict[str, object]:
+        return zones.setdefault(int(tag.removeprefix("zone")), {})
+
+    for node in power:
+        if _ZONE_TAG.match(node.tag) and (node.text or "").strip():
+            zone(node.tag)["power"] = (node.text or "").strip().upper() == "ON"
+    for node in volume:
+        if _ZONE_TAG.match(node.tag):
+            try:
+                zone(node.tag)["volume_db"] = float(_text(node, "volume") or "")
+            except ValueError:
+                pass
+    for node in source:
+        found = _text(node, "source") if _ZONE_TAG.match(node.tag) else None
+        if found is not None:
+            zone(node.tag)["source"] = found
+    for node in mute:
+        if _ZONE_TAG.match(node.tag) and (node.text or "").strip():
+            zone(node.tag)["muted"] = (node.text or "").strip().lower() == "on"
+    return zones
 
 
 def keys(getters: Sequence[Getter]) -> frozenset[str]:
@@ -303,5 +350,13 @@ AUDYSSEY = Getter(
 #: What each page is asked on every read (AppCommand.xml, AppCommand0300.xml).
 STATUS_GETTERS = (SURROUND, TONE)
 SETUP_GETTERS = (AUDYSSEY,)
-STATUS_REQUEST = request([getter.cmd for getter in STATUS_GETTERS])
+#: Every zone's power, volume, source and mute, in place of a StatusLite page per zone.
+_ZONE_CMDS = (
+    '<cmd id="1">GetAllZonePowerStatus</cmd>',
+    '<cmd id="1">GetAllZoneVolume</cmd>',
+    '<cmd id="1">GetAllZoneSource</cmd>',
+    '<cmd id="1">GetAllZoneMuteStatus</cmd>',
+)
+_ZONE_TAG = re.compile(r"^zone\d$")
+STATUS_REQUEST = request([getter.cmd for getter in STATUS_GETTERS] + list(_ZONE_CMDS))
 SETUP_REQUEST = request([getter.cmd for getter in SETUP_GETTERS])

@@ -43,8 +43,8 @@ class HttpFallbackMixin(DeviceBase):
             self._schedule_update()
         if not self._telnet.connected:
             self._apply_http_status(self._main_zone_id(), status)
-            await self._poll_additional_zones()
-            await self._async_read_app_commands()
+            zones = await self._async_read_app_commands()
+            await self._poll_additional_zones(zones)
             self._schedule_update()
 
     @property
@@ -53,27 +53,27 @@ class HttpFallbackMixin(DeviceBase):
 
         return frozenset(self._http_values)
 
-    async def _async_read_app_commands(self) -> None:
-        """Read the sound mode, tone and Audyssey over AppCommand(0300).xml.
+    async def _async_read_app_commands(self) -> dict[int, dict[str, object]]:
+        """Read the sound mode, tone, Audyssey and zones over AppCommand(0300).xml.
 
         Only while telnet is down, and only on receivers whose level has the
-        page; a receiver that does not answer is simply not read.
+        page; a receiver that does not answer is simply not read. Returns
+        each zone's status by its number, empty when the page was not read.
         """
 
         level = self._discovery.device.comm_api_version
         if self._telnet.connected or level is None or level < appcommand.STATUS_FROM:
-            return
-        status = await self._goform.async_post(appcommand.STATUS_PATH, appcommand.STATUS_REQUEST)
-        self._apply_http_values(
-            appcommand.keys(appcommand.STATUS_GETTERS),
-            appcommand.parse(appcommand.STATUS_GETTERS, status),
-        )
+            return {}
+        answer = await self._goform.async_post(appcommand.STATUS_PATH, appcommand.STATUS_REQUEST)
+        values, zones = appcommand.parse_status(answer)
+        self._apply_http_values(appcommand.keys(appcommand.STATUS_GETTERS), values)
         if level >= appcommand.SETUP_FROM:
             setup = await self._goform.async_post(appcommand.SETUP_PATH, appcommand.SETUP_REQUEST)
             self._apply_http_values(
                 appcommand.keys(appcommand.SETUP_GETTERS),
                 appcommand.parse(appcommand.SETUP_GETTERS, setup),
             )
+        return zones
 
     def _apply_http_values(self, keys: frozenset[str], values: dict[str, object]) -> None:
         """Take one page's values; a value it no longer reports is no longer known.
@@ -108,13 +108,16 @@ class HttpFallbackMixin(DeviceBase):
         )
         return str(template).format(index=index)
 
-    async def _poll_additional_zones(self) -> None:
-        """Read the status of every zone but the main one over HTTP."""
+    async def _poll_additional_zones(self, read: dict[int, dict[str, object]]) -> None:
+        """Take every zone but the main one from the AppCommand read.
+
+        A zone that read lacks comes from its StatusLite page instead.
+        """
 
         for zone in self._discovery.zones:
             if zone.is_main:
                 continue
-            status = await self._goform.async_get_status(
+            status = read.get(zone.index) or await self._goform.async_get_status(
                 self._zone_status_path(zone.index)
             )
             if status is not None:
@@ -127,8 +130,8 @@ class HttpFallbackMixin(DeviceBase):
         status = await self._goform.async_get_status(self._zone_status_path(1))
         if status is not None:
             self._apply_http_status(self._main_zone_id(), status)
-        await self._poll_additional_zones()
-        await self._async_read_app_commands()
+        zones = await self._async_read_app_commands()
+        await self._poll_additional_zones(zones)
         self._schedule_update()
 
     def _apply_http_status(self, zone_id: str, status: dict[str, object]) -> None:
