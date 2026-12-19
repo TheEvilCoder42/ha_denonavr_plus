@@ -97,7 +97,7 @@ it is submitted.
 **Zones and power**: which additional zones (zone 2, zone 3) get entities. Each such zone
 is a device of its own (`AVR-X2600H Zone 2`) with its media player, volume,
 source and activity sensors, a Why no sound? button, and the zone's sleep timer, front left and right level, quick
-select, auto standby and HDMI audio (through or PCM) where the receiver answers them, so you can put it in the room where it
+select, auto standby, HDMI audio (through or PCM) and zone 2's volume limit (Off, -20, -10 or 0 dB; it caps the zone's volume) where the receiver answers them, so you can put it in the room where it
 plays. A zone that is
 switched off loses its device and entities; switching it on again brings them
 back. **Main zone off puts the receiver in standby**: turning the main zone off
@@ -659,6 +659,8 @@ starts at 1. Auro-Matic Strength takes the range the receiver publishes
   shows its distances in the setup report only). The distance is in the unit
   the receiver reports, metres or feet; while a Dirac Live filter is active
   the receiver reports delays instead, and the distances are unavailable.
+  Subwoofer Level is unavailable while the Subwoofer Switch is off: the
+  receiver ignores a new level then.
   And — on
   **Picture** — Contrast, Brightness, Saturation, Enhancer.
 - **Graphic EQ** (a sub‑device, when the receiver has one): the on/off, a

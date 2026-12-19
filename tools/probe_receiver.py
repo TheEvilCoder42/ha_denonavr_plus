@@ -257,6 +257,7 @@ CATALOGUE: list[Query] = [
     _q("SSCFR ?", "Signal and setup", "Crossovers", ends_with="END", wait=1.5),
     _q("SSQSNZMA ?", "Signal and setup", "Quick select names", ends_with="END", wait=1.5),
     _q("SSVCTZMA ?", "Signal and setup", "Volume limits", wait=1.0),
+    _q("SSVCTZ2 ?", "Signal and setup", "Zone 2 volume limit", wait=1.0),
     _q("SSSWM ?", "Signal and setup", "Subwoofer mode"),
     _q("SSLFL ?", "Signal and setup", "LPF for LFE"),
     _q("SSHOS ?", "Signal and setup", "HDMI output settings", wait=1.0),

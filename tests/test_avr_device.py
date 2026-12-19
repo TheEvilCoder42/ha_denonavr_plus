@@ -925,7 +925,8 @@ async def test_the_network_input_listed_as_network_is_sent_as_net(
 @pytest.mark.assumed(
     "the AVC-X3900H answers both ways (LaserGuruGuy's recording); an AVR-X2700H "
     "answered SSVCTZMALIM 60 and took SSVCTZMALIM 70 and 60 in its command test "
-    "(tests/fixtures/command_test). OPALSSET OFF is not yet tried on a receiver"
+    "(tests/fixtures/command_test). OPALSSET ON and OFF round-tripped on an "
+    "AVR-X1700H (TheEvilCoder42/denonavr), not yet on a receiver of ours"
 )
 async def test_a_newer_receiver_is_written_in_its_own_spelling(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
@@ -1207,3 +1208,47 @@ async def test_the_volume_limit_not_mvmax_tops_the_main_scale() -> None:
         assert device.volume_effective_max("main") == 70.0
         # Zone 2 is not limited by the main zone's setting.
         assert device.volume_effective_max("zone2") == top
+
+
+@pytest.mark.assumed(
+    "zone 2 ignoring a half step (Z2395 over telnet, 2+-40.5 over HTTP) is "
+    "TheEvilCoder42's measurement on an AVR-X1700H; zone 3 is taken to do the "
+    "same. A command test of Z2xx5 on another receiver would settle it"
+)
+async def test_an_additional_zone_is_sent_whole_db(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """The main zone keeps its half step; zone 2 gets two digits, never past its ceiling."""
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.sent.clear()
+
+    await device.async_set_volume_raw("main", 32.5)
+    await device.async_set_volume_raw("zone2", 39.5)
+    await device.async_set_volume_raw("zone2", 39.4)
+
+    assert telnet.sent[:3] == ["MV325", "Z240", "Z239"]
+    assert device.zone_volume_step("main") == 0.5
+    assert device.zone_volume_step("zone2") == 1.0
+
+
+@pytest.mark.assumed(
+    "SSVCTZ2SLIM with three digits and its push without a Z2 prefix are "
+    "TheEvilCoder42's measurements on an AVR-X1700H; the query SSVCTZ2 ? is "
+    "not yet tried. A capability check on a receiver with zone 2 would settle it"
+)
+async def test_zone2_has_its_own_volume_limit(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Zone 2's limit caps the zone, written zero padded; the main zone keeps its own."""
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.push("SSVCTZ2SLIM 060")
+    await asyncio.sleep(0.05)
+    telnet.sent.clear()
+
+    assert device.volume_effective_max("zone2") == 60.0
+    await device.async_set_volume_raw("zone2", 75)
+    await device.async_set_control("zone2_volume_limit", "070")
+
+    assert telnet.sent[:2] == ["Z260", "SSVCTZ2SLIM 070"]

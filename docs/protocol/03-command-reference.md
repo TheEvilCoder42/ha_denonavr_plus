@@ -106,13 +106,14 @@ AVR-X2000.
 | `SSQSNZMA ?` | Quick Select names of the main zone, one per line (`SSQSNZMAQS<n> <name>`), ending in `SSQSNZMA END` | this integration |
 | `SSHOSALS ?` | Auto lip sync, `ON`/`OFF`; silent unless a video source is active | this integration (candidate) |
 | `SSQS1 ?`, `SSQS2 ?`, `SSQS3 ?`, `SSQS4 ?` | Quick Select as a block on newer receivers (AVC-X3900H): `SSQS<n>QSN <name>`, one line per stored item (`SRC`, `VOL`, `SDM` …), `SSQS<n> END`; no answer to `SSQSNZMA ?` there | LaserGuruGuy/denon_avr (recorded AVC-X3900H) |
-| `OPALS ?` | Auto lip sync on newer receivers (AVC-X3900H): `OPALSSET ON`/`OFF` (the setting), `OPALSDSP`, `OPALSVAL`; also pushed with an input change; no `SSALS` there | LaserGuruGuy/denon_avr (recorded AVC-X3900H) |
+| `OPALS ?` | Auto lip sync on newer receivers (AVC-X3900H, AVR-X1700H): `OPALSSET ON`/`OFF` (the setting, also written), `OPALSDSP`, `OPALSVAL`; also pushed with an input change; no `SSALS` there | LaserGuruGuy/denon_avr (recorded AVC-X3900H); TheEvilCoder42/denonavr (written on an AVR-X1700H) |
 | `SSHOS ?` | HDMI setup as stored, one line per item, ending in `SSHOS END`: `SSHOSCON` (HDMI Control), `SSHOSCONARC`, `SSHOSTAS`, `SSHOSCONPOF`, `SSHOSCONPSV`, `SSHOSCONSTS`, `SSHOSRSS`, `SSHOSPAS`, `SSHOSSMN`; also while the menu shows an item grayed with the value HDMI Control imposes; pushed on a change | LaserGuruGuy/denon_avr (AVR-X3600H, AVC-X3900H) |
 | `SSAUDSTS ?` | One digit per Audio menu item (CenterLevelAdjust, SubwooferLevelAdjust, BassSync, SurroundParameter, Restorer, AudioDelay, Volume, BilingualMode, Audyssey, GraphicEQ, DiracLive, DACFilter): `0` hidden, `1` grayed, `2` settable; pushed when it changes, for example with the sound mode | LaserGuruGuy/denon_avr (AVR-X3600H, AVC-X3900H) |
 | `SSSPCSWM`, `SSSPCSWL` (in `SSSPC ?`) | Subwoofer mode `STD`/`DRC` (standard, directional) and layout `2LR`/`2FR` (left/right, front/rear) | LaserGuruGuy/denon_avr (recorded AVC-X3900H) |
 | `SSLFL ?` | Low-pass filter for LFE, three-digit Hz: `080`, `090`, `100`, `110`, `120`, `150`, `180`, `200`, `250` | this integration; read and written on the AVR-X3600H |
 | `SSSWM ?` | Subwoofer mode `LFE` or `L+M` (LFE + Main) | this integration; read and written on the AVR-X3600H |
 | `SSVCTZMA ?` | Main zone volume settings, one line each: `SSVCTZMADIS` scale `REL`/`ABS`, `SSVCTZMALIM` limit `OFF`/`060`/`070`/`080` (the AVR-X2700H and the AVC-X3900H answer and take two digits, `60`), `SSVCTZMAMLV` muting level `MUT`/`040`, `SSVCTZMAPON` power-on volume (`LAS` for the last one, or a volume such as `36`). `MVMAX` follows the limit (`MVMAX 60` with the limit at `60`, AVR-X2700H); with the limit off it wanders (AVR-X2600H `98` and `695`, AVR-X4000 `77`), so the volume scale takes the limit, not `MVMAX`. `MV--` is the minimum (ol-iver/denonavr#429) | this integration; read and written on the AVR-X3600H and the AVR-X2700H |
+| `SSVCTZ2 ?` | Zone 2 volume limit `SSVCTZ2SLIM` `OFF`/`060`/`070`/`080`, three digits only (`70` is ignored), pushed without a `Z2` prefix; the query follows `SSVCTZMA ?` and is not yet tried | TheEvilCoder42/denonavr (AVR-X1700H) |
 
 The integration reads `SYSDVIN`/`SYSDVOUT` and `SSINFSIGHDR` for its video
 sensors, `SSINFAISFOR` for the audio format.
@@ -268,7 +269,7 @@ documents five; use four.
 
 | Encoding | Example | Used by |
 |---|---|---|
-| Half step: two digits whole, three digits with a trailing 5 | `55` = 55.0, `555` = 55.5 | `MV`, `CV`, `Z2` volume, `PSBAS`, `PSTRE`, `PSSWL` |
+| Half step: two digits whole, three digits with a trailing 5 | `55` = 55.0, `555` = 55.5 | `MV`, `CV`, `PSBAS`, `PSTRE`, `PSSWL`; zone 2 and 3 volume (`Z2`, `Z3`) take whole dB only: an AVR-X1700H ignores `Z2395` (TheEvilCoder42/denonavr) |
 | Volume to dB | dB = value − 80 | `MV`, `Z2`, `Z3` |
 | Level to dB | dB = value − 50 | `CV`, `PSBAS`, `PSTRE`, `PSSWL`, `PSDIL` |
 | Centered, fixed width | `050` = 0 | `PVCN`, `PVBR`, `PVST` (2015 onward) |

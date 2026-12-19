@@ -666,7 +666,7 @@
       "off": "OFF",
       "doc": "Auto lip sync (automatic A/V delay). An AVR-X2600H (3.139.175) answers SSALS ? with SSALSSET ON, SSALSDSP OFF and SSALSVAL 000, and has no SSHOSALS (neither SSHOSALS ? nor a line in SSHOS ?); SSALSSET is read as the setting. Writing 'SSALSSET ON|OFF' is in no document; an AVR-X2600H took both in its command test. Receivers on port 80 report it as SSHOSALS in the HDMI setup list instead (older variant). Gated on the advertised AutoLipSync capability or an answer.",
       "older": {"query": "SSHOS ?", "prefix": "SSHOSALS ", "doc": "AVR-X2000: SSHOSALS ON inside SSHOS ?, no answer to SSHOSALS ?; SSHOSALS OFF confirmed in its command test."},
-      "variants": [{"query": "OPALS ?", "prefix": "OPALSSET ", "doc": "AVC-X3900H (3.139.174, recorded by LaserGuruGuy/denon_avr): OPALSSET ON, OPALSDSP ON and OPALSVAL 000, also pushed with an input change; no SSALS. The answered prefix is also written (OPALSSET ON|OFF), not yet tried on a receiver."}]
+      "variants": [{"query": "OPALS ?", "prefix": "OPALSSET ", "doc": "AVC-X3900H (3.139.174, recorded by LaserGuruGuy/denon_avr): OPALSSET ON, OPALSDSP ON and OPALSVAL 000, also pushed with an input change; no SSALS. The answered prefix is also written (OPALSSET ON|OFF): both round-tripped on an AVR-X1700H over telnet and formiPhoneAppDirect.xml (TheEvilCoder42/denonavr, Branch all-changes)."}]
     },
     "dynamic_volume": {
       "group": "audyssey",
@@ -746,7 +746,7 @@
       "prefix": "PSSWR ",
       "on": "ON",
       "off": "OFF",
-      "doc": "Subwoofer level adjustment enable."
+      "doc": "Subwoofer output on or off, settable in Direct and Stereo only (docs/protocol/06). It also opens the subwoofer level: with it off, or without a signal, an AVR-X1700H drops PSSWL nn silently and echoes the old level (TheEvilCoder42/denonavr, Branch all-changes)."
     },
     "subwoofer_level": {
       "group": "speaker",
@@ -804,7 +804,7 @@
       "values": ["OFF", "060", "070", "080"],
       "labels": ["Off", "-20 dB", "-10 dB", "0 dB"],
       "widths": [3, 2],
-      "doc": "Maximum master volume limit. SSVCTZMALIM; the numeric values are the master-volume scale (060=-20 dB, 070=-10 dB, 080=0 dB). The AVR-X2600H and AVR-X4000 take and report three digits, the AVR-X3400H reports 070 (command tests, capability checks). The AVR-X2700H reports two digits (60) and the AVC-X3700H took SSVCTZMALIM 70 (pixelpusher15/denon-connect, docs/PROTOCOL.md); the AVC-X4700H ignored 060 while it reported OFF. Written in the receiver's own spelling once it has reported a number; until then three digits, then two if the receiver kept its value (widths). Core-scoped, no FuncName."
+      "doc": "Maximum master volume limit. SSVCTZMALIM; the numeric values are the master-volume scale (060=-20 dB, 070=-10 dB, 080=0 dB). The AVR-X2600H and AVR-X4000 take and report three digits, the AVR-X3400H reports 070 (command tests, capability checks). The AVR-X2700H reports two digits (60) and the AVC-X3700H took SSVCTZMALIM 70 (pixelpusher15/denon-connect, docs/PROTOCOL.md); the AVC-X4700H ignored 060 while it reported OFF; an AVR-X1700H takes 80 and ignores 080 (TheEvilCoder42/denonavr). Written in the receiver's own spelling once it has reported a number; until then three digits, then two if the receiver kept its value (widths). Core-scoped, no FuncName."
     },
     "muting_level": {
       "group": "volume",
@@ -887,6 +887,18 @@
       "values": ["OFF", "2H", "4H", "8H"],
       "labels": ["Off", "2 h", "4 h", "8 h"],
       "doc": "Zone 2 auto standby (Z2STBY 2H/4H/8H/OFF), from the 2015 X-series document. Answered by an AVR-X2600H; the AVR-X2000 does not answer it."
+    },
+    "zone2_volume_limit": {
+      "group": "zone",
+      "subdevice": "zone2",
+      "scope": "answered",
+      "kind": "enum",
+      "query": "SSVCTZ2 ?",
+      "prefix": "SSVCTZ2SLIM ",
+      "values": ["OFF", "060", "070", "080"],
+      "labels": ["Off", "-20 dB", "-10 dB", "0 dB"],
+      "widths": [3],
+      "doc": "Zone 2 volume limit, on the master-volume scale like the main zone's (060=-20 dB, 070=-10 dB, 080=0 dB). An AVR-X1700H takes only these three steps and only zero padded (SSVCTZ2SLIM 070; 70 is ignored), and pushes a change as SSVCTZ2SLIM 070 without a Z2 prefix (TheEvilCoder42/denonavr, Branch all-changes). The query SSVCTZ2 ? follows the main zone's SSVCTZMA ? and is not yet tried; shown only when the receiver answers it. Caps the zone's volume like MVMAX."
     },
     "zone2_hdmi_audio": {
       "group": "zone",

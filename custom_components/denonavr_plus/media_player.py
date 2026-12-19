@@ -925,7 +925,7 @@ class DenonAvrMediaPlayer(MediaBrowserMixin, LinkedPlayerMixin, FadeMixin, Media
             return
         current = self._zone_state.volume_raw
         ceiling = _volume.ceiling_raw(self._device, self._zone.id, self._entry_options)
-        if current is not None and current + self._device.volume_step > ceiling:
+        if current is not None and current + self._device.zone_volume_step(self._zone.id) > ceiling:
             # At the zone's limit: never step past it.
             await self._device.async_set_volume_raw(self._zone.id, ceiling)
         elif self._zone.is_main:
@@ -962,7 +962,7 @@ class DenonAvrMediaPlayer(MediaBrowserMixin, LinkedPlayerMixin, FadeMixin, Media
         current = self._zone_state.volume_raw
         if current is None:
             return
-        step = self._device.volume_step
+        step = self._device.zone_volume_step(self._zone.id)
         raw = _volume.clamp_raw(
             self._device, self._zone.id, current + step if up else current - step, self._entry_options
         )

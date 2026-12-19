@@ -246,6 +246,7 @@ ANSWERED_REPLIES = [
     ("TR1 ON", "trigger_1", True),
     ("TR2 OFF", "trigger_2", False),
     ("SPPR 2", "speaker_preset", "2"),
+    ("SSVCTZ2SLIM 070", "zone2_volume_limit", "070"),
     ("PSSWL2 59", "subwoofer_2_level", 9.0),
     ("PSSWL3 48", "subwoofer_3_level", -2.0),
     ("PSSWL4 515", "subwoofer_4_level", 1.5),

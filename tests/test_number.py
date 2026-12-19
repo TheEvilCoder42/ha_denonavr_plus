@@ -67,6 +67,27 @@ async def test_distances_in_the_receivers_unit(
     assert telnet.sent == []
 
 
+@pytest.mark.assumed(
+    "that a receiver drops PSSWL nn while PSSWR is OFF is TheEvilCoder42's "
+    "measurement on an AVR-X1700H; a command test of PSSWL with the subwoofer "
+    "output off on one of ours would settle it"
+)
+async def test_the_subwoofer_level_is_greyed_out_with_the_subwoofer_off(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    number = entity_id(hass, loaded_entry, "number_subwoofer_level")
+    telnet = FakeTelnet.instances[-1]
+    telnet.push("PSSWL 50", "PSSWR OFF")
+    await asyncio.sleep(0.15)
+    await hass.async_block_till_done()
+    assert hass.states.get(number).state == "unavailable"
+
+    telnet.push("PSSWR ON")
+    await asyncio.sleep(0.15)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(number).state) == 0.0
+
+
 async def test_setting_a_level_sends_its_command(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

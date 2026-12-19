@@ -102,6 +102,9 @@ POWER_ON_WAIT = 15.0
 
 #: How long a zone other than the main zone has to confirm a new source.
 ZONE_SOURCE_WAIT = 2.0
+
+# Additional zones move in whole dB (see zone_volume_step).
+ZONE_VOLUME_STEP = 1.0
 #: How long a setting the receiver may refuse has to come back, first as the
 #: echo of the command, then as the answer to its query (avr/refusals.py).
 CONFIRM_WAIT = 1.5
@@ -349,6 +352,19 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
     def volume_step(self) -> float:
         return self._discovery.volume.get("step", 0.5)
 
+    def zone_volume_step(self, zone_id: str) -> float:
+        """The volume step a zone takes: half steps in the main zone, whole dB elsewhere.
+
+        Zone 2 ignores a half step outright (Z2395 over telnet, 2+-40.5 over
+        HTTP; TheEvilCoder42 on an AVR-X1700H), and every protocol document
+        gives its volume as two digits. Zone 3 is taken to do the same.
+        """
+
+        zone = self._zone(zone_id)
+        if zone is None or zone.is_main:
+            return self.volume_step
+        return ZONE_VOLUME_STEP
+
     @property
     def volume_absolute_max(self) -> float:
         return self._discovery.volume.get(
@@ -362,14 +378,16 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         the receiver reports it: MVMAX wanders with limit off (AVR-X2600H
         61.5-98, AVR-X4000 77), so the slider would move under a steady
         volume (ol-iver/denonavr#393). MVMAX stays for receivers without it.
+        Zone 2's own limit (SSVCTZ2SLIM) caps the zone when it reports a number.
         """
 
-        if zone_id == "main":
-            limit = self._state.values.get("volume_limit")
-            if limit == "OFF":
-                return self.volume_absolute_max
-            if isinstance(limit, str) and limit.isdigit():
-                return min(float(int(limit)), self.volume_absolute_max)
+        limit = self._state.values.get(
+            "volume_limit" if zone_id == "main" else f"{zone_id}_volume_limit"
+        )
+        if limit == "OFF" and zone_id == "main":
+            return self.volume_absolute_max
+        if isinstance(limit, str) and limit.isdigit():
+            return min(float(int(limit)), self.volume_absolute_max)
         raw_max = self._state.zone(zone_id).volume_max_raw
         return raw_max if raw_max else self.volume_absolute_max
 
@@ -875,9 +893,13 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
     async def async_set_volume_raw(self, zone_id: str, raw: float) -> None:
         """Set a zone's volume to a raw scale value (clamped to the reachable max)."""
 
-        raw = max(0.0, min(raw, self.volume_effective_max(zone_id)))
-        encoded = encode_half_step(raw)
+        ceiling = self.volume_effective_max(zone_id)
         prefix = self._additional_zone_prefix(zone_id)
+        if prefix is not None:
+            # Whole dB only; a ceiling on a half step rounds down, not past it.
+            raw = min(float(int(raw + 0.5)), float(int(ceiling)))
+        raw = max(0.0, min(raw, ceiling))
+        encoded = encode_half_step(raw)
         if prefix is None:
             spec = self._profile.control("main_volume")
             if spec is not None:

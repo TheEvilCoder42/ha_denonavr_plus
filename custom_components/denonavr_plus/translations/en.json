@@ -1200,6 +1200,15 @@
           "8_h": "8 h"
         }
       },
+      "zone2_volume_limit": {
+        "name": "Volume Limit",
+        "state": {
+          "off": "Off",
+          "minus_20_db": "-20 dB",
+          "minus_10_db": "-10 dB",
+          "0_db": "0 dB"
+        }
+      },
       "zone2_hdmi_audio": {
         "name": "HDMI audio",
         "state": {

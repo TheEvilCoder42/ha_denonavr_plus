@@ -184,9 +184,9 @@ def clamp_raw(
     *,
     temporary: bool = True,
 ) -> float:
-    """A raw volume kept between the minimum and the zone's limit, on 0.5 steps."""
+    """A raw volume kept between the minimum and the zone's limit, on the zone's steps."""
 
-    step = device.volume_step or 0.5
+    step = device.zone_volume_step(zone_id) or 0.5
     raw = round(raw / step) * step
     return max(0.0, min(raw, ceiling_raw(device, zone_id, options, temporary=temporary)))
 

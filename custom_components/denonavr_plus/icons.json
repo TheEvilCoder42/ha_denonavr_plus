@@ -316,6 +316,9 @@
       "zone2_auto_standby": {
         "default": "mdi:timer-sand"
       },
+      "zone2_volume_limit": {
+        "default": "mdi:volume-high"
+      },
       "zone2_hdmi_audio": {
         "default": "mdi:video-input-hdmi"
       },

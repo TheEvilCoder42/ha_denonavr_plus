@@ -112,6 +112,12 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(add_planned(coordinator, Platform.NUMBER, planned(coordinator, dict(entry.options))))
 
+#: A control the receiver drops silently while another one has this value:
+#: an AVR-X1700H ignores PSSWL nn with the subwoofer output off (PSSWR OFF) and
+#: echoes the old level (TheEvilCoder42/denonavr), so the slider is greyed out.
+_CLOSED_BY: dict[str, tuple[str, object]] = {"subwoofer_level": ("subwoofer_switch", False)}
+
+
 class DenonAvrNumber(ProfileControlEntity, NumberEntity):
     """A number entity backed by a profile level, attenuation or minutes control."""
 
@@ -144,6 +150,13 @@ class DenonAvrNumber(ProfileControlEntity, NumberEntity):
             self._attr_native_max_value = high
         if step is not None:
             self._attr_native_step = step
+
+    @property
+    def available(self) -> bool:
+        closed = _CLOSED_BY.get(self._spec.id)
+        if closed is not None and self.coordinator.data.values.get(closed[0]) is closed[1]:
+            return False
+        return super().available
 
     @property
     def native_value(self) -> float | None:
@@ -348,7 +361,7 @@ class DenonAvrVolume(DenonAvrEntity, NumberEntity):
         super().__init__(coordinator, f"number_volume_{zone.id}", sub_device=zone_device(zone))
         self._zone = zone
         self._attr_translation_key = "volume"
-        self._attr_native_step = coordinator.device.volume_step or 0.5
+        self._attr_native_step = coordinator.device.zone_volume_step(zone.id) or 0.5
         self._attr_native_min_value = -coordinator.device.volume_reference
 
     @property
