@@ -1809,6 +1809,9 @@
     },
     "intent_playing_video": {
       "message": "Video {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant is set up but not linked to the network input. Link it under Configure → Playback, then use these player controls in Music Assistant: power {power}, volume {volume}, mute {mute}."
     }
   },
   "issues": {
@@ -1933,6 +1936,10 @@
     "setup_changed": {
       "title": "The {model}'s setup changed",
       "description": "While Home Assistant was not watching (it was off, or the receiver restarted, for example after a firmware update), these settings of the receiver changed:\n\n{changes}\n\nIf you did not change them, check the speaker setup or run Audyssey again. Ignore this message to dismiss it."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant is not linked to {title}",
+      "description": "Music Assistant is set up, but the network input of {title} has no linked player. Music Assistant then switches the zone on and plays, but the receiver's card does not show what it plays, and switching the zone off does not pause it.\n\n1. Here, under Configure → Playback, link the network input to Music Assistant's player of the receiver.\n2. In Music Assistant, under the player's settings, Player controls: power control {power}, volume control {volume}, mute control {mute}. Import them first in the settings of Music Assistant's Home Assistant provider.\n\nThe message disappears once the network input is linked."
     }
   },
   "selector": {

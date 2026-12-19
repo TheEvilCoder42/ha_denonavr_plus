@@ -241,3 +241,24 @@ async def test_the_tv_check_stays_quiet_off_and_names_an_unanswered_fix(
     hass.services.async_register("webostv", "select_sound_output", unanswered)
     found = await _why(hass, loaded_entry, fix=True)
     assert found[0]["check"] == "tv_speakers" and not found[0]["fixed"]
+
+
+async def test_on_the_network_input_music_assistant_not_linked_is_named(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    from homeassistant.config_entries import ConfigEntryState
+
+    music_assistant = MockConfigEntry(domain="music_assistant", state=ConfigEntryState.LOADED)
+    music_assistant.add_to_hass(hass)
+    await _push(hass, "PWON", "ZMON", "MUOFF", "MV50", "SINET")
+    found = await _why(hass, loaded_entry)
+    checks = [item["check"] for item in found]
+    assert "ma_not_linked" in checks
+    assert "nothing_found" not in checks
+    message = next(item["message"] for item in found if item["check"] == "ma_not_linked")
+    assert entity_id(hass, loaded_entry, "switch_music_zones") in message
+    # On another input it is not the reason.
+    await _push(hass, "SICD")
+    assert "ma_not_linked" not in [item["check"] for item in await _why(hass, loaded_entry)]
+    # Not loaded again at the end: Music Assistant's client is not installed here.
+    music_assistant.mock_state(hass, ConfigEntryState.NOT_LOADED)

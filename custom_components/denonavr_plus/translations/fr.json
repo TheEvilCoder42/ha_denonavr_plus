@@ -1809,6 +1809,9 @@
     },
     "intent_playing_video": {
       "message": "Vidéo {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant est configuré mais pas lié à l'entrée réseau. Liez-le sous Configurer → Lecture, puis utilisez ces commandes dans Music Assistant : alimentation {power}, volume {volume}, sourdine {mute}."
     }
   },
   "issues": {
@@ -1933,6 +1936,10 @@
     "setup_changed": {
       "title": "La configuration du {model} a changé",
       "description": "Pendant que Home Assistant ne surveillait pas (il était éteint, ou l'ampli a redémarré, par exemple après une mise à jour), ces réglages de l'ampli ont changé :\n\n{changes}\n\nSi vous ne les avez pas changés, vérifiez la configuration des enceintes ou relancez Audyssey. Ignorez ce message pour le fermer."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant n'est pas lié à {title}",
+      "description": "Music Assistant est configuré, mais l'entrée réseau de {title} n'a aucun lecteur lié. Music Assistant allume la zone et joue, mais la carte du récepteur n'affiche pas ce qui joue et éteindre la zone ne le met pas en pause.\n\n1. Ici, sous Configurer → Lecture, liez l'entrée réseau au lecteur du récepteur dans Music Assistant.\n2. Dans Music Assistant, dans les réglages du lecteur, commandes du lecteur : alimentation {power}, volume {volume}, sourdine {mute}. Importez-les d'abord dans les réglages du fournisseur Home Assistant de Music Assistant.\n\nLe message disparaît dès que l'entrée réseau est liée."
     }
   },
   "selector": {

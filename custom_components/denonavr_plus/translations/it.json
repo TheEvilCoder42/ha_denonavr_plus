@@ -1809,6 +1809,9 @@
     },
     "intent_playing_video": {
       "message": "Video {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant è configurato ma non collegato all'ingresso di rete. Collegalo in Configura → Riproduzione, poi usa questi controlli in Music Assistant: accensione {power}, volume {volume}, muto {mute}."
     }
   },
   "issues": {
@@ -1933,6 +1936,10 @@
     "setup_changed": {
       "title": "La configurazione del {model} è cambiata",
       "description": "Mentre Home Assistant non osservava (era spento, o il ricevitore si è riavviato, ad esempio dopo un aggiornamento firmware), queste impostazioni del ricevitore sono cambiate:\n\n{changes}\n\nSe non le hai cambiate tu, controlla la configurazione dei diffusori o esegui di nuovo Audyssey. Ignora questo messaggio per chiuderlo."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant non è collegato a {title}",
+      "description": "Music Assistant è configurato, ma l'ingresso di rete di {title} non ha un lettore collegato. Music Assistant accende la zona e riproduce, ma la scheda del ricevitore non mostra cosa suona e spegnere la zona non lo mette in pausa.\n\n1. Qui, in Configura → Riproduzione, collega l'ingresso di rete al lettore del ricevitore in Music Assistant.\n2. In Music Assistant, nelle impostazioni del lettore, controlli del lettore: accensione {power}, volume {volume}, muto {mute}. Importali prima nelle impostazioni del provider Home Assistant di Music Assistant.\n\nIl messaggio scompare non appena l'ingresso di rete è collegato."
     }
   },
   "selector": {

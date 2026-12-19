@@ -1809,6 +1809,9 @@
     },
     "intent_playing_video": {
       "message": "Bild {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant ist eingerichtet, aber nicht mit dem Netzwerkeingang verknüpft. Unter Konfigurieren → Wiedergabe verknüpfen, dann in Music Assistant diese Player-Steuerung nutzen: Ein/Aus {power}, Lautstärke {volume}, Stumm {mute}."
     }
   },
   "issues": {
@@ -1933,6 +1936,10 @@
     "setup_changed": {
       "title": "Die Einrichtung des {model} hat sich geändert",
       "description": "Während Home Assistant nicht zusah (es war aus, oder der Receiver startete neu, etwa nach einem Firmware-Update), haben sich diese Einstellungen des Receivers geändert:\n\n{changes}\n\nWenn du sie nicht geändert hast, prüfe die Lautsprechereinrichtung oder führe Audyssey erneut aus. Ignoriere diese Meldung, um sie zu schließen."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant ist nicht mit {title} verknüpft",
+      "description": "Music Assistant ist eingerichtet, aber der Netzwerkeingang von {title} hat keinen verknüpften Player. Music Assistant schaltet die Zone dann zwar ein und spielt, aber die Karte des Receivers zeigt nicht, was läuft, und Ausschalten der Zone pausiert es nicht.\n\n1. Hier unter Konfigurieren → Wiedergabe den Netzwerkeingang mit dem Player des Receivers aus Music Assistant verknüpfen.\n2. In Music Assistant in den Einstellungen des Players unter Player-Steuerung: Ein/Aus {power}, Lautstärke {volume}, Stumm {mute}. Diese zuerst in den Einstellungen des Home-Assistant-Providers von Music Assistant importieren.\n\nDie Meldung verschwindet, sobald der Netzwerkeingang verknüpft ist."
     }
   },
   "selector": {

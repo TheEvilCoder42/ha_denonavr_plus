@@ -1809,6 +1809,9 @@
     },
     "intent_playing_video": {
       "message": "Obraz {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant jest skonfigurowany, ale nie połączony z wejściem sieciowym. Połącz go w Konfiguruj → Odtwarzanie, a potem użyj w Music Assistant: zasilanie {power}, głośność {volume}, wyciszenie {mute}."
     }
   },
   "issues": {
@@ -1933,6 +1936,10 @@
     "setup_changed": {
       "title": "Konfiguracja {model} się zmieniła",
       "description": "Gdy Home Assistant nie obserwował (był wyłączony albo amplituner uruchomił się ponownie, np. po aktualizacji firmware), zmieniły się te ustawienia amplitunera:\n\n{changes}\n\nJeśli ich nie zmieniałeś, sprawdź konfigurację głośników lub uruchom ponownie Audyssey. Zignoruj tę wiadomość, aby ją zamknąć."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant nie jest połączony z {title}",
+      "description": "Music Assistant jest skonfigurowany, ale wejście sieciowe {title} nie ma połączonego odtwarzacza. Music Assistant włącza strefę i odtwarza, ale karta amplitunera nie pokazuje, co gra, a wyłączenie strefy go nie wstrzymuje.\n\n1. Tutaj, w Konfiguruj → Odtwarzanie, połącz wejście sieciowe z odtwarzaczem amplitunera w Music Assistant.\n2. W Music Assistant, w ustawieniach odtwarzacza, sterowanie odtwarzaczem: zasilanie {power}, głośność {volume}, wyciszenie {mute}. Najpierw zaimportuj je w ustawieniach dostawcy Home Assistant w Music Assistant.\n\nKomunikat zniknie, gdy wejście sieciowe zostanie połączone."
     }
   },
   "selector": {

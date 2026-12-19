@@ -948,8 +948,9 @@ audio going to the TV (main zone), speakers B selected, the TV chosen in the
 options playing through its own speakers on TV Audio (an LG webOS TV), the linked player not
 playing, and no signal on the input (where the receiver reports one: the
 main zone's input, not the network or the tuner; with the linked player
-playing, it points to **Recover audio**), last the network check. When
-nothing applies it says so.
+playing, it points to **Recover audio**), last the network check, and on
+the network input Music Assistant set up without a player linked here (with
+the entities for its player controls). When nothing applies it says so.
 
 With `fix`, it switches the zone on (and waits a few seconds for the
 receiver to start), unmutes, sends HDMI audio to the receiver and switches an

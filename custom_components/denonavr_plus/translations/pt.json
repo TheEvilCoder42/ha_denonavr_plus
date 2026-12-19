@@ -1809,6 +1809,9 @@
     },
     "intent_playing_video": {
       "message": "Vídeo {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "O Music Assistant está configurado mas não ligado à entrada de rede. Ligue-o em Configurar → Reprodução e use estes controlos no Music Assistant: energia {power}, volume {volume}, silêncio {mute}."
     }
   },
   "issues": {
@@ -1933,6 +1936,10 @@
     "setup_changed": {
       "title": "A configuração do {model} mudou",
       "description": "Enquanto o Home Assistant não estava a observar (estava desligado ou o recetor reiniciou, por exemplo após uma atualização de firmware), estas definições do recetor mudaram:\n\n{changes}\n\nSe não foste tu a mudá-las, verifica a configuração das colunas ou executa o Audyssey de novo. Ignora esta mensagem para a fechar."
+    },
+    "music_assistant_not_linked": {
+      "title": "O Music Assistant não está ligado a {title}",
+      "description": "O Music Assistant está configurado, mas a entrada de rede de {title} não tem leitor ligado. O Music Assistant liga a zona e toca, mas o cartão do recetor não mostra o que toca e desligar a zona não o pausa.\n\n1. Aqui, em Configurar → Reprodução, ligue a entrada de rede ao leitor do recetor no Music Assistant.\n2. No Music Assistant, nas definições do leitor, controlos do leitor: energia {power}, volume {volume}, silêncio {mute}. Importe-os primeiro nas definições do fornecedor Home Assistant do Music Assistant.\n\nA mensagem desaparece assim que a entrada de rede estiver ligada."
     }
   },
   "selector": {

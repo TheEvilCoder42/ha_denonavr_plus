@@ -37,6 +37,7 @@ from . import (
     layout_repair,
     markers,
     linked_players,
+    ma_setup,
     move,
     quiet,
     setup_report,
@@ -144,6 +145,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> 
     coordinator.platforms_ready.set()
     # Renamed and removed linked players, following one, keeping it at full volume.
     entry.async_on_unload(linked_players.LinkedPlayers(hass, entry).async_start())
+    # Music Assistant loaded, but no player linked to the network input: a repair.
+    entry.async_on_unload(ma_setup.async_start(hass, entry))
     # Zones that turn off after their linked player has been quiet a while.
     entry.async_on_unload(idle_off.IdleOff(hass, entry).async_start())
     # Zones that turn off when their room has been empty a while, where set.
@@ -301,6 +304,7 @@ async def _async_entry_updated(hass: HomeAssistant, entry: DenonAvrConfigEntry) 
             hass, entry, coordinator.device.discovery.configured_channels
         )
         _music_follows_link(hass, entry, coordinator)
+    ma_setup.async_update_issue(hass, entry)
     if (
         _shown_zones(entry, coordinator) != coordinator.shown_zones
         or connection_options(entry) != coordinator.connection

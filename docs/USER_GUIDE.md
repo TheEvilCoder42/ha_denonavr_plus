@@ -611,7 +611,9 @@ Three settings make them one:
    one linked input to another pauses the player left behind, such as an
    Apple TV when Music Assistant takes over.
 
-> **Recommended:** all three. There is no full volume switch on the network
+> **Recommended:** all three. While Music Assistant is set up and the
+> network input has no linked player, a repair says so and names the
+> entities for step 1. There is no full volume switch on the network
 > input: Music Assistant's volume is the receiver's.
 
 ## 10. Voice assistants and Apple Home
@@ -770,6 +772,7 @@ an LG webOS TV's sound to ARC).
 | An entity you need is not there | It starts hidden. | Device page → *+N disabled entities*, or **Configure → Entities**. |
 | The receiver's player does not show what the linked Apple TV plays | The zone plays another input, the Apple TV is idle or unavailable, or it reports no title. | Check the zone's input and the `linked_player` attribute of its media player; the Apple TV's own media player must show the title. |
 | The receiver switches inputs by itself | **Main zone switches to this input when the player starts** is on for a device that plays in the background. | Switch it off for that input under **Configure → Playback**. |
+| Repair *"Music Assistant is not linked to …"* | Music Assistant is set up, but the network input has no linked player. | Link it under **Configure → Playback**; the repair names the entities for Music Assistant's player controls ([section 9](#9-with-music-assistant)). |
 | Repair *"Linked media player not found"* | The linked player was removed or its integration is gone. | Fix it to unlink, or pick another player under **Configure → Playback**. |
 | New texts are missing or show raw keys after an update | The app keeps the old texts. | Reload the browser page or restart the companion app. |
 | No 4K, HDR or Dolby Vision on the TV | The receiver's HDMI output resolution, the 4K signal format on the receiver or the TV, the TV's HDMI input, or the cable. | Press **Picture check** on the receiver: it compares what arrives with what leaves and names the cause where it can. |
