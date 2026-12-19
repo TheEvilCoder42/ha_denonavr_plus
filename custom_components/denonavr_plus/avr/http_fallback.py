@@ -64,12 +64,16 @@ class HttpFallbackMixin(DeviceBase):
         if self._telnet.connected or level is None or level < appcommand.STATUS_FROM:
             return
         status = await self._goform.async_post(appcommand.STATUS_PATH, appcommand.STATUS_REQUEST)
-        self._apply_http_values(appcommand.STATUS_KEYS, appcommand.parse_status(status))
+        self._apply_http_values(
+            appcommand.keys(appcommand.STATUS_GETTERS),
+            appcommand.parse(appcommand.STATUS_GETTERS, status),
+        )
         if level >= appcommand.SETUP_FROM:
-            audyssey = await self._goform.async_post(
-                appcommand.SETUP_PATH, appcommand.AUDYSSEY_REQUEST
+            setup = await self._goform.async_post(appcommand.SETUP_PATH, appcommand.SETUP_REQUEST)
+            self._apply_http_values(
+                appcommand.keys(appcommand.SETUP_GETTERS),
+                appcommand.parse(appcommand.SETUP_GETTERS, setup),
             )
-            self._apply_http_values(appcommand.AUDYSSEY_KEYS, appcommand.parse_audyssey(audyssey))
 
     def _apply_http_values(self, keys: frozenset[str], values: dict[str, object]) -> None:
         """Take one page's values; a value it no longer reports is no longer known.

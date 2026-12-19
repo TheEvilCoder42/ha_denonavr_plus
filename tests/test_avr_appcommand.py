@@ -10,14 +10,15 @@ from .conftest import deviceinfo
 
 
 def test_tone_control_as_an_avr_x4100w_answers() -> None:
-    values = appcommand.parse_status(deviceinfo("AVR-X4100W-AppCommand-update-tonecontrol.xml"))
+    text = deviceinfo("AVR-X4100W-AppCommand-update-tonecontrol.xml")
+    values = appcommand.parse((appcommand.TONE,), text)
     assert values == {"tone_control": True, "bass": 0.0, "treble": 0.0}
 
 
 def test_no_tone_values_where_the_receiver_offers_no_tone_control() -> None:
     """An AVC-X3700H answers status 0 and empty values (tone control not available)."""
     text = deviceinfo("AVC-X3700H-AppCommand-update-tonecontrol-8080.xml")
-    assert appcommand.parse_status(text) == {}
+    assert appcommand.parse((appcommand.TONE,), text) == {}
 
 
 @pytest.mark.parametrize(
@@ -28,7 +29,8 @@ def test_no_tone_values_where_the_receiver_offers_no_tone_control() -> None:
     ],
 )
 def test_the_sound_mode_by_its_name(recording: str, mode: str) -> None:
-    assert appcommand.parse_status(deviceinfo(recording)) == {"sound_mode_display": mode}
+    text = deviceinfo(recording)
+    assert appcommand.parse((appcommand.SURROUND,), text) == {"sound_mode_display": mode}
 
 
 def test_levels_other_than_zero() -> None:
@@ -36,7 +38,8 @@ def test_levels_other_than_zero() -> None:
         "<rx><cmd><status>1</status><adjust>0</adjust><basslevel>-2dB</basslevel>"
         "<treblelevel>+6dB</treblelevel></cmd></rx>"
     )
-    assert appcommand.parse_status(text) == {"tone_control": False, "bass": -2.0, "treble": 6.0}
+    values = appcommand.parse((appcommand.TONE,), text)
+    assert values == {"tone_control": False, "bass": -2.0, "treble": 6.0}
 
 
 @pytest.mark.parametrize(
@@ -44,8 +47,8 @@ def test_levels_other_than_zero() -> None:
     [None, "", "<broken", "<rx><error>2</error></rx>", "<html><body>Form not defined</body></html>"],
 )
 def test_no_answer_gives_nothing(text: str | None) -> None:
-    assert appcommand.parse_status(text) == {}
-    assert appcommand.parse_audyssey(text) == {}
+    assert appcommand.parse(appcommand.STATUS_GETTERS, text) == {}
+    assert appcommand.parse(appcommand.SETUP_GETTERS, text) == {}
 
 
 @pytest.mark.assumed(
@@ -58,27 +61,68 @@ def test_audyssey_settings_as_telnet_tokens() -> None:
         '<param name="dynamiceq" control="1">1</param>'
         '<param name="dynamicvol" control="1">3</param></list></cmd></rx>'
     )
-    assert appcommand.parse_audyssey(text) == {
+    assert appcommand.parse((appcommand.AUDYSSEY,), text) == {
         "multeq": "BYP.LR",
         "dynamic_eq": True,
         "dynamic_volume": "HEV",
     }
     unknown = '<rx><cmd><list><param name="multeq">9</param></list></cmd></rx>'
-    assert appcommand.parse_audyssey(unknown) == {}
+    assert appcommand.parse((appcommand.AUDYSSEY,), unknown) == {}
 
 
 def test_the_requests_ask_for_what_is_parsed() -> None:
     assert "GetSurroundModeStatus" in appcommand.STATUS_REQUEST
     assert "GetToneControl" in appcommand.STATUS_REQUEST
     for name in ("multeq", "dynamiceq", "dynamicvol"):
-        assert f'name="{name}"' in appcommand.AUDYSSEY_REQUEST
+        assert f'name="{name}"' in appcommand.SETUP_REQUEST
+
+
+def test_five_commands_to_a_tx() -> None:
+    """Seven or more in one <tx> took an AVR-X1700H's HTTP down for about 45 s."""
+    cmds = [f"<cmd>{n}</cmd>" for n in range(11)]
+    body = appcommand.request(cmds)
+    assert body.count("<tx>") == 3
+    assert body.count("<?xml") == 1
+    tx = body.split("\n", 1)[1].removeprefix("<tx>").removesuffix("</tx>").split("</tx><tx>")
+    assert [part.count("<cmd>") for part in tx] == [5, 5, 1]
+
+
+def test_answers_are_read_by_their_position() -> None:
+    """GetToneControl and GetChLevel both answer a <status>: only the position tells them apart."""
+    tone_off_then_on = (
+        "<rx><cmd><status>0</status></cmd>"
+        "<cmd><status>1</status><adjust>1</adjust><basslevel>+1dB</basslevel></cmd></rx>"
+    )
+    assert appcommand.parse((appcommand.TONE, appcommand.TONE), tone_off_then_on) == {
+        "tone_control": True,
+        "bass": 1.0,
+    }
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<rx><cmd><surround>Stereo</surround></cmd></rx>",
+        "<rx><cmd/><cmd/><cmd/></rx>",
+        "<rx><cmd/><other/></rx>",
+    ],
+)
+def test_an_answer_without_one_element_per_command_gives_nothing(text: str) -> None:
+    """A cut-off answer cannot be matched to the commands it answers."""
+    assert appcommand.parse(appcommand.STATUS_GETTERS, text) == {}
+
+
+def test_an_error_answers_its_command_alone() -> None:
+    text = "<rx><error>2</error><cmd><status>0</status></cmd></rx>"
+    assert appcommand.answers(text, 2) is not None
+    assert appcommand.parse(appcommand.STATUS_GETTERS, text) == {}
 
 
 @pytest.mark.parametrize(
     "request_body",
     [
         appcommand.STATUS_REQUEST,
-        appcommand.AUDYSSEY_REQUEST,
+        appcommand.SETUP_REQUEST,
         appcommand.SOUND_MODE_GROUP_QUERY,
         appcommand.SOUND_MODE_LIST_QUERY,
         appcommand.sound_mode_genre_request(1),

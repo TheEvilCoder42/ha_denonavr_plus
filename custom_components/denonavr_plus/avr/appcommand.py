@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Callable, Sequence
+from typing import NamedTuple
 
 STATUS_PATH = "/goform/AppCommand.xml"
 SETUP_PATH = "/goform/AppCommand0300.xml"
@@ -29,21 +31,6 @@ SETUP_FROM = 300
 # The line break is required: without it an AVR-X1700H answers every request
 # with an empty <rx></rx>. The denonavr library writes it (ElementTree).
 _HEADER = '<?xml version="1.0" encoding="utf-8"?>\n'
-STATUS_REQUEST = (
-    f"{_HEADER}<tx>"
-    '<cmd id="1">GetSurroundModeStatus</cmd>'
-    '<cmd id="1">GetToneControl</cmd>'
-    "</tx>"
-)
-AUDYSSEY_REQUEST = (
-    f"{_HEADER}<tx>"
-    '<cmd id="3"><name>GetAudyssey</name><list>'
-    '<param name="multeq"></param>'
-    '<param name="dynamiceq"></param>'
-    '<param name="dynamicvol"></param>'
-    "</list></cmd></tx>"
-)
-
 
 
 def sound_mode_list_request(number: int) -> str:
@@ -176,14 +163,15 @@ def refused(text: str | None) -> bool:
     return root is not None and (root.text or "").strip() == "NG"
 
 
-#: The value keys each request can report.
-STATUS_KEYS = frozenset({"sound_mode_display", "tone_control", "bass", "treble"})
-AUDYSSEY_KEYS = frozenset({"multeq", "dynamic_eq", "dynamic_volume"})
-
 #: The numbers AppCommand0300.xml uses, as telnet's tokens.
 _MULTEQ = {"0": "OFF", "1": "FLAT", "2": "BYP.LR", "3": "AUDYSSEY"}
 _DYNAMIC_VOLUME = {"0": "OFF", "1": "LIT", "2": "MED", "3": "HEV"}
 _DB = re.compile(r"^([+-]?\d+(?:\.\d+)?)\s*dB$", re.IGNORECASE)
+
+# At most five commands per <tx>: with seven or more in one, an AVR-X1700H
+# stopped answering HTTP for about 45 s. The denonavr library splits the same
+# way, into several <tx> roots in one body.
+_PER_TX = 5
 
 
 def _root(text: str | None) -> ET.Element | None:
@@ -208,41 +196,84 @@ def _db(text: str | None) -> float | None:
     return float(match.group(1)) if match else None
 
 
-def parse_status(text: str | None) -> dict[str, object]:
-    """The sound mode and tone control from the answer to STATUS_REQUEST.
+def _params(cmd: ET.Element) -> dict[str, str]:
+    return {
+        str(node.get("name")): (node.text or "").strip() for node in cmd.iterfind("list/param")
+    }
 
-    Keys are the state's value keys: sound_mode_display (the receiver's name
-    for the mode), and tone_control, bass and treble (dB) while the receiver
-    offers tone control (status 1).
+
+class Getter(NamedTuple):
+    """One <cmd> of a request, the value keys it can report and its parser."""
+
+    cmd: str
+    keys: frozenset[str]
+    parse: Callable[[ET.Element], dict[str, object]]
+
+
+def request(cmds: Sequence[str]) -> str:
+    """A request body for these <cmd> elements, five to a <tx>."""
+
+    chunks = (cmds[start : start + _PER_TX] for start in range(0, len(cmds), _PER_TX))
+    return _HEADER + "".join(f"<tx>{''.join(chunk)}</tx>" for chunk in chunks)
+
+
+def answers(text: str | None, count: int) -> list[ET.Element] | None:
+    """The answers in the order of the request, or None unless there is one per command.
+
+    The receiver answers each command with a <cmd> (or an <error>) in the
+    order asked, without naming the command, so a short answer cannot be
+    matched to its commands.
     """
 
     root = _root(text)
-    if root is None:
+    if root is None or len(root) != count:
+        return None
+    if any(child.tag not in ("cmd", "error") for child in root):
+        return None
+    return list(root)
+
+
+def parse(getters: Sequence[Getter], text: str | None) -> dict[str, object]:
+    """The values of an answer to request() for these getters; {} if unreadable."""
+
+    elements = answers(text, len(getters))
+    if elements is None:
         return {}
     values: dict[str, object] = {}
-    surround = _text(root, ".//cmd/surround")
-    if surround is not None:
-        values["sound_mode_display"] = surround
-    if _text(root, ".//cmd/status") == "1":
-        adjust = _text(root, ".//cmd/adjust")
-        if adjust is not None:
-            values["tone_control"] = adjust == "1"
-        for key, tag in (("bass", "basslevel"), ("treble", "treblelevel")):
-            level = _db(_text(root, f".//cmd/{tag}"))
-            if level is not None:
-                values[key] = level
+    for getter, element in zip(getters, elements, strict=True):
+        values.update(getter.parse(element))
     return values
 
 
-def parse_audyssey(text: str | None) -> dict[str, object]:
-    """MultEQ, Dynamic EQ and Dynamic Volume from the answer to AUDYSSEY_REQUEST."""
+def keys(getters: Sequence[Getter]) -> frozenset[str]:
+    """Every value key these getters can report."""
 
-    root = _root(text)
-    if root is None:
+    return frozenset().union(*(getter.keys for getter in getters))
+
+
+def _surround(cmd: ET.Element) -> dict[str, object]:
+    surround = _text(cmd, "surround")
+    return {} if surround is None else {"sound_mode_display": surround}
+
+
+def _tone(cmd: ET.Element) -> dict[str, object]:
+    """Tone control, bass and treble (dB) while the receiver offers it (status 1)."""
+
+    if _text(cmd, "status") != "1":
         return {}
-    params = {
-        node.get("name"): (node.text or "").strip() for node in root.iterfind(".//list/param")
-    }
+    values: dict[str, object] = {}
+    adjust = _text(cmd, "adjust")
+    if adjust is not None:
+        values["tone_control"] = adjust == "1"
+    for key, tag in (("bass", "basslevel"), ("treble", "treblelevel")):
+        level = _db(_text(cmd, tag))
+        if level is not None:
+            values[key] = level
+    return values
+
+
+def _audyssey(cmd: ET.Element) -> dict[str, object]:
+    params = _params(cmd)
     values: dict[str, object] = {}
     if params.get("multeq") in _MULTEQ:
         values["multeq"] = _MULTEQ[params["multeq"]]
@@ -251,3 +282,26 @@ def parse_audyssey(text: str | None) -> dict[str, object]:
     if params.get("dynamicvol") in _DYNAMIC_VOLUME:
         values["dynamic_volume"] = _DYNAMIC_VOLUME[params["dynamicvol"]]
     return values
+
+
+SURROUND = Getter(
+    '<cmd id="1">GetSurroundModeStatus</cmd>', frozenset({"sound_mode_display"}), _surround
+)
+TONE = Getter(
+    '<cmd id="1">GetToneControl</cmd>', frozenset({"tone_control", "bass", "treble"}), _tone
+)
+AUDYSSEY = Getter(
+    '<cmd id="3"><name>GetAudyssey</name><list>'
+    '<param name="multeq"></param>'
+    '<param name="dynamiceq"></param>'
+    '<param name="dynamicvol"></param>'
+    "</list></cmd>",
+    frozenset({"multeq", "dynamic_eq", "dynamic_volume"}),
+    _audyssey,
+)
+
+#: What each page is asked on every read (AppCommand.xml, AppCommand0300.xml).
+STATUS_GETTERS = (SURROUND, TONE)
+SETUP_GETTERS = (AUDYSSEY,)
+STATUS_REQUEST = request([getter.cmd for getter in STATUS_GETTERS])
+SETUP_REQUEST = request([getter.cmd for getter in SETUP_GETTERS])
