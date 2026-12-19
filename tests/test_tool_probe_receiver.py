@@ -47,6 +47,15 @@ def test_only_get_appcommands_are_built() -> None:
         probe.appcommand0300_body("SetAudyssey", ["dynamiceq"])
 
 
+def test_a_line_break_follows_the_xml_declaration_of_the_probe() -> None:
+    """An AVR-X1700H answers an empty <rx></rx> to a request without it."""
+    for body in (
+        probe.appcommand_body(["GetECO"]),
+        probe.appcommand0300_body("GetAudyssey", ["dynamiceq"]),
+    ):
+        assert body.startswith(b'<?xml version="1.0" encoding="utf-8"?>\n<tx>')
+
+
 def test_heos_asks_only_for_information() -> None:
     for command in probe.HEOS_PER_PLAYER + probe.HEOS_GLOBAL:
         name = command.split("/")[1]

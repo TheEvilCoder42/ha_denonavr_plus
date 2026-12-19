@@ -419,7 +419,8 @@ def appcommand_body(names: list[str]) -> bytes:
         if not name.startswith("Get"):
             raise ValueError(f"refusing to send a non-read AppCommand: {name}")
     cmds = "".join(f'<cmd id="1">{name}</cmd>' for name in names)
-    return f'<?xml version="1.0" encoding="utf-8"?><tx>{cmds}</tx>'.encode()
+    # Without the line break an AVR-X1700H answers an empty <rx></rx>.
+    return f'<?xml version="1.0" encoding="utf-8"?>\n<tx>{cmds}</tx>'.encode()
 
 
 def appcommand0300_body(name: str, params: list[str]) -> bytes:
@@ -427,7 +428,7 @@ def appcommand0300_body(name: str, params: list[str]) -> bytes:
         raise ValueError(f"refusing to send a non-read AppCommand: {name}")
     items = "".join(f'<param name="{param}"></param>' for param in params)
     return (
-        f'<?xml version="1.0" encoding="utf-8"?><tx><cmd id="3"><name>{name}</name>'
+        f'<?xml version="1.0" encoding="utf-8"?>\n<tx><cmd id="3"><name>{name}</name>'
         f"<list>{items}</list></cmd></tx>"
     ).encode()
 

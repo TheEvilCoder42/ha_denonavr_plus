@@ -26,7 +26,9 @@ SETUP_PATH = "/goform/AppCommand0300.xml"
 STATUS_FROM = 210
 SETUP_FROM = 300
 
-_HEADER = '<?xml version="1.0" encoding="utf-8"?>'
+# The line break is required: without it an AVR-X1700H answers every request
+# with an empty <rx></rx>. The denonavr library writes it (ElementTree).
+_HEADER = '<?xml version="1.0" encoding="utf-8"?>\n'
 STATUS_REQUEST = (
     f"{_HEADER}<tx>"
     '<cmd id="1">GetSurroundModeStatus</cmd>'
@@ -148,7 +150,7 @@ def app_format(body: str) -> str:
             lines.append(f"{indent}<{element.tag}{attributes}>{element.text or ''}</{element.tag}>")
 
     write(root, 0)
-    return _HEADER + "\n" + "\n".join(lines) + "\n"
+    return _HEADER + "\n".join(lines) + "\n"
 
 
 def unanswered(text: str | None) -> bool:
