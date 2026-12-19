@@ -4,6 +4,16 @@ What you have to do when you update Denon AVR Plus. Versions that need
 nothing from you are not listed. What changed in each version is in the
 [release notes](../release-notes/).
 
+## From 2.1.x to 2.2
+
+- **Music Assistant with more than one zone** (optional): the receiver now
+  has a **Music plays in** select with a **Music** switch, **Music volume**
+  and **Music muted** that follow it. If Music Assistant's player controls
+  use a zone's Network Music switch and media player, you can change them to
+  these four ([guide, section 9](USER_GUIDE.md#9-with-music-assistant)); the
+  old setup keeps working. They are shown once a player is linked to the
+  network input.
+
 ## From 2.1.2 to 2.1.3
 
 - **Tuner preset select** (disabled unless you enabled it): on receivers

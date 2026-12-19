@@ -314,6 +314,10 @@ async def _async_entry_updated(hass: HomeAssistant, entry: DenonAvrConfigEntry) 
     coordinator.async_update_listeners()
 
 
+#: The receiver's entities for Music Assistant (music_zone.py), shown with a link.
+_MUSIC_KEYS = ("_select_music_zone", "_number_music_volume")
+
+
 @callback
 def _music_follows_link(
     hass: HomeAssistant, entry: DenonAvrConfigEntry, coordinator: DenonAvrCoordinator
@@ -329,10 +333,9 @@ def _music_follows_link(
     registry = er.async_get(hass)
     for regentry in er.async_entries_for_config_entry(registry, entry.entry_id):
         if (
-            regentry.domain == "switch"
-            and "_switch_music_" in regentry.unique_id
-            and regentry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        ):
+            regentry.unique_id.endswith(_MUSIC_KEYS)
+            or (regentry.domain == "switch" and "_switch_music_" in regentry.unique_id)
+        ) and regentry.disabled_by is er.RegistryEntryDisabler.INTEGRATION:
             registry.async_update_entity(regentry.entity_id, disabled_by=None)
 
 

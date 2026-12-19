@@ -586,15 +586,18 @@ Three settings make them one:
 
 
 1. **Music Assistant, Player controls** of the receiver's player: power by
-   the zone's **Network Music** switch, volume and mute by the zone's media
-   player of this integration. Music Assistant offers only entities it has
-   imported: first add the switch under *Player power control entities* and
-   the media player under *Player volume control entities* and *Player mute
-   control entities*, in the settings of Music Assistant's **Home
-   Assistant** provider. Music Assistant then turns the zone on and to the
-   network input to play, and off when the music stops, but never ends a
-   film that runs on another input. For music in zone 2, take zone 2's
-   switch and media player.
+   the receiver's **Music** switch, volume by **Music volume** and mute by
+   **Music muted**. Music Assistant offers only entities it has imported:
+   first add them under *Player power control entities*, *Player volume
+   control entities* and *Player mute control entities*, in the settings of
+   Music Assistant's **Home Assistant** provider. Music Assistant then
+   turns the zone on and to the network input to play, and off when the
+   music stops, but never ends a film that runs on another input. Which
+   zone plays is the receiver's **Music plays in** select: the main zone,
+   zone 2 or all zones. Music in zone 2 leaves a film in the main zone
+   alone, and the volume follows the choice, so Music Assistant never
+   turns the TV up. A receiver with one zone only has no select: take the
+   main zone's **Network Music** switch and its media player.
 2. **Configure → Playback** here: link the **network input** to Music
    Assistant's player of the receiver. The receiver's card then shows what
    Music Assistant plays, skip and shuffle work on its queue, its library is

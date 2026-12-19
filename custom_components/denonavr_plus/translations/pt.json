@@ -1267,6 +1267,15 @@
           "mute": "Mudo",
           "level": "Nível"
         }
+      },
+      "music_zone": {
+        "name": "Música toca em",
+        "state": {
+          "main": "Zona principal",
+          "zone2": "Zona 2",
+          "zone3": "Zona 3",
+          "all": "Todas as zonas"
+        }
       }
     },
     "switch": {
@@ -1359,6 +1368,12 @@
       },
       "quiet_mode": {
         "name": "Modo silencioso"
+      },
+      "music_zones": {
+        "name": "Música"
+      },
+      "music_muted": {
+        "name": "Música sem som"
       }
     },
     "number": {
@@ -1442,6 +1457,9 @@
       },
       "power_on_volume_level": {
         "name": "Volume ao ligar dB"
+      },
+      "music_volume": {
+        "name": "Volume da música"
       }
     },
     "button": {

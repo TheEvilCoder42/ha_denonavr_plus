@@ -1267,6 +1267,15 @@
           "mute": "Wyciszenie",
           "level": "Poziom"
         }
+      },
+      "music_zone": {
+        "name": "Muzyka gra w",
+        "state": {
+          "main": "Strefa główna",
+          "zone2": "Strefa 2",
+          "zone3": "Strefa 3",
+          "all": "Wszystkie strefy"
+        }
       }
     },
     "switch": {
@@ -1359,6 +1368,12 @@
       },
       "quiet_mode": {
         "name": "Tryb cichy"
+      },
+      "music_zones": {
+        "name": "Muzyka"
+      },
+      "music_muted": {
+        "name": "Muzyka wyciszona"
       }
     },
     "number": {
@@ -1442,6 +1457,9 @@
       },
       "power_on_volume_level": {
         "name": "Głośność po włączeniu dB"
+      },
+      "music_volume": {
+        "name": "Głośność muzyki"
       }
     },
     "button": {

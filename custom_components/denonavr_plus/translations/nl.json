@@ -1267,6 +1267,15 @@
           "mute": "Gedempt",
           "level": "Niveau"
         }
+      },
+      "music_zone": {
+        "name": "Muziek speelt in",
+        "state": {
+          "main": "Hoofdzone",
+          "zone2": "Zone 2",
+          "zone3": "Zone 3",
+          "all": "Alle zones"
+        }
       }
     },
     "switch": {
@@ -1359,6 +1368,12 @@
       },
       "quiet_mode": {
         "name": "Stille modus"
+      },
+      "music_zones": {
+        "name": "Muziek"
+      },
+      "music_muted": {
+        "name": "Muziek gedempt"
       }
     },
     "number": {
@@ -1442,6 +1457,9 @@
       },
       "power_on_volume_level": {
         "name": "Inschakelvolume dB"
+      },
+      "music_volume": {
+        "name": "Muziekvolume"
       }
     },
     "button": {

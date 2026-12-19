@@ -101,7 +101,7 @@ async def test_the_music_switch_never_ends_a_film(
     from unittest.mock import patch
 
     # A zone that does not report on in time still gets the network input.
-    with patch("custom_components.denonavr_plus.switch.TURN_ON_WAIT", 0.05):
+    with patch("custom_components.denonavr_plus.media_player.TURN_ON_WAIT", 0.05):
         await hass.services.async_call(
             "switch", "turn_on", {"entity_id": music}, blocking=True
         )
@@ -160,7 +160,7 @@ async def test_the_music_switch_turns_on_at_the_turn_on_volume(
         telnet.push("ZMON")
 
     task = asyncio.create_task(answer())
-    with patch("custom_components.denonavr_plus.switch.TURN_ON_SETTLE", 0):
+    with patch("custom_components.denonavr_plus.media_player.TURN_ON_SETTLE", 0):
         await asyncio.wait_for(
             hass.services.async_call(
                 "switch", "turn_on", {"entity_id": music}, blocking=True

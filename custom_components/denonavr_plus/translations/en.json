@@ -1267,6 +1267,15 @@
           "mute": "Mute",
           "level": "Level"
         }
+      },
+      "music_zone": {
+        "name": "Music plays in",
+        "state": {
+          "main": "Main zone",
+          "zone2": "Zone 2",
+          "zone3": "Zone 3",
+          "all": "All zones"
+        }
       }
     },
     "switch": {
@@ -1359,6 +1368,12 @@
       },
       "quiet_mode": {
         "name": "Quiet mode"
+      },
+      "music_zones": {
+        "name": "Music"
+      },
+      "music_muted": {
+        "name": "Music muted"
       }
     },
     "number": {
@@ -1442,6 +1457,9 @@
       },
       "power_on_volume_level": {
         "name": "Power On Level dB"
+      },
+      "music_volume": {
+        "name": "Music volume"
       }
     },
     "button": {

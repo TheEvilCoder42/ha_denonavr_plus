@@ -776,6 +776,19 @@ starts at 1. Auro-Matic Strength takes the range the receiver publishes
   plays the network. It starts disabled and is shown once a player is linked
   to the network input (Configure → Playback); one you disabled yourself stays
   disabled.
+- **Music plays in**, on receivers with a network input and more than one
+  shown zone: a select (the main zone, zone 2, zone 3 or all zones) and three
+  entities that follow it, for Music Assistant's player controls. **Music**
+  (a switch) turns the chosen zones on and to the network input, and off
+  only those still playing it; **Music volume** (a number, 0–100 %) is the
+  chosen zone's volume as its media player shows it, through that media
+  player, so the zone's limit and the largest jump up hold; **Music muted**
+  (a switch) mutes the chosen zones. With all zones the volume shows the
+  main zone's, and a change moves every zone by as much. Changing the
+  choice while music plays moves it: the zones newly chosen start it, the
+  others stop it if they still play it. The receiver plays one network
+  stream, so the zones share it. The choice is kept over a restart. They
+  start disabled and are shown like the Network Music switches.
 - **Tuner**: the preset (a select, 01–56 or A1–G8) and the FM frequency in
   MHz (a number, to tune directly). Where the receiver names its presets,
   each option carries the name after the number (`01 MNM`); the option then
@@ -1383,9 +1396,13 @@ With **Music Assistant**, set it up in three places:
    display and adds about two seconds of delay. Whether a receiver without
    HEOS switches to the same network input for AirPlay that the Network
    Music switch selects is not yet tried. Under the player's settings,
-   **Player controls**: power by the
-   zone's **Network Music** switch, volume and mute by this integration's
-   media player of the zone. Music Assistant lists only entities it has
+   **Player controls**: power by the receiver's **Music** switch, volume by
+   **Music volume** and mute by **Music muted**; the **Music plays in**
+   select then decides the zone. With one zone only, take the zone's
+   **Network Music** switch and its media player instead. Do not leave the
+   volume to Music Assistant's own AirPlay or HEOS volume: the receiver
+   applies it to the main zone even while the music plays in zone 2, so it
+   would change the TV's volume. Music Assistant lists only entities it has
    imported: add them first in the settings of its **Home Assistant**
    provider (*Player power control entities*, *Player volume control
    entities*, *Player mute control entities*). However the receiver is

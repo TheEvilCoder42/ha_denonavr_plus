@@ -14,13 +14,13 @@ from homeassistant.components.number import (
     NumberEntity,
     NumberMode,
 )
-from homeassistant.const import UnitOfFrequency, UnitOfLength, UnitOfSoundPressure, UnitOfTime
+from homeassistant.const import PERCENTAGE, UnitOfFrequency, UnitOfLength, UnitOfSoundPressure, UnitOfTime
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import choices
+from . import choices, linked_players, music_zone
 from . import volume as _volume
 from typing import Any, cast
 
@@ -60,6 +60,8 @@ def planned(coordinator: DenonAvrCoordinator, options: dict[str, Any]) -> list[N
     for zone in discovery.zones:
         if choices.zone_enabled(options, zone.id):
             entities.append(DenonAvrVolume(coordinator, zone))
+    if music_zone.offered(coordinator, options):
+        entities.append(DenonAvrMusicVolume(coordinator))
 
     if device.has_tuner:
         entities.append(DenonAvrTunerFrequency(coordinator))
@@ -373,6 +375,36 @@ class DenonAvrVolume(DenonAvrEntity, NumberEntity):
             self._device, self._zone.id, value + self._device.volume_reference, self._entry_options
         )
         await self._device.async_set_volume_raw(self._zone.id, raw)
+
+
+class DenonAvrMusicVolume(DenonAvrEntity, NumberEntity):
+    """The volume of the zones *Music plays in* chooses, in percent (music_zone.py).
+
+    The volume control for Music Assistant: it follows the choice, so music
+    in zone 2 never sets the main zone where the TV plays.
+    """
+
+    _attr_native_min_value = 0
+    _attr_native_max_value = 100
+    _attr_native_step = 1
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(self, coordinator: DenonAvrCoordinator) -> None:
+        super().__init__(coordinator, "number_music_volume")
+        self._attr_translation_key = "music_volume"
+        self._attr_entity_registry_enabled_default = linked_players.network_linked(coordinator)
+
+    @property
+    def native_value(self) -> float | None:
+        level = music_zone.level(self.coordinator, self._entry_options)
+        return None if level is None else round(level * 100)
+
+    @receiver_action
+    async def async_set_native_value(self, value: float) -> None:
+        await music_zone.async_set_level(
+            self.hass, self.coordinator, self._entry_options, value / 100, self._context
+        )
 
 
 #: FM band, in MHz: the widest of the regions (Europe 87.5-108, North America
