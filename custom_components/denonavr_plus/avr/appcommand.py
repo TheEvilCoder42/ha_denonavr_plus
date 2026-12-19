@@ -261,7 +261,34 @@ def parse_status(
     if elements is None:
         return {}, {}
     count = len(STATUS_GETTERS)
-    return _values(STATUS_GETTERS, elements[:count]), _zones(elements[count:])
+    values = _values(STATUS_GETTERS, elements[:count])
+    values.update(_limits(elements[count + 1]))
+    return values, _zones(elements[count:])
+
+
+def _limits(volume: ET.Element) -> dict[str, object]:
+    """The volume limits from GetAllZoneVolume, as telnet's SSVCTZMALIM tokens.
+
+    The receiver gives the limit relative to 0 dB (-20.0 is 60 on the
+    master volume scale, read beside SSVCTZMALIM 60 on an AVR-X1700H). A
+    limit the selects do not offer (every whole step from 60 to 80 is
+    settable) stays unknown.
+    """
+
+    values: dict[str, object] = {}
+    for tag, key in (("zone1", "volume_limit"), ("zone2", "zone2_volume_limit")):
+        limit = _text(volume, f"{tag}/limit")
+        if limit == "OFF":
+            values[key] = "OFF"
+            continue
+        try:
+            absolute = float(limit or "") + 80
+        except ValueError:
+            continue
+        token = f"{int(absolute):03d}"
+        if absolute.is_integer() and token in _LIMITS:
+            values[key] = token
+    return values
 
 
 def _zones(elements: Sequence[ET.Element]) -> dict[int, dict[str, object]]:
@@ -358,5 +385,8 @@ _ZONE_CMDS = (
     '<cmd id="1">GetAllZoneMuteStatus</cmd>',
 )
 _ZONE_TAG = re.compile(r"^zone\d$")
+_LIMITS = ("060", "070", "080")
+#: The value keys STATUS_REQUEST can report.
+STATUS_KEYS = keys(STATUS_GETTERS) | {"volume_limit", "zone2_volume_limit"}
 STATUS_REQUEST = request([getter.cmd for getter in STATUS_GETTERS] + list(_ZONE_CMDS))
 SETUP_REQUEST = request([getter.cmd for getter in SETUP_GETTERS])

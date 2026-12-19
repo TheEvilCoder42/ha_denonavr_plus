@@ -66,7 +66,7 @@ class HttpFallbackMixin(DeviceBase):
             return {}
         answer = await self._goform.async_post(appcommand.STATUS_PATH, appcommand.STATUS_REQUEST)
         values, zones = appcommand.parse_status(answer)
-        self._apply_http_values(appcommand.keys(appcommand.STATUS_GETTERS), values)
+        self._apply_http_values(appcommand.STATUS_KEYS, values)
         if level >= appcommand.SETUP_FROM:
             setup = await self._goform.async_post(appcommand.SETUP_PATH, appcommand.SETUP_REQUEST)
             self._apply_http_values(

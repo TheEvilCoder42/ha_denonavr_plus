@@ -218,7 +218,11 @@ def test_the_zones_as_an_avr_x1700h_answers_in_standby() -> None:
     """Every zone's power, volume, source and mute in one read, as StatusLite gives them."""
     text = x1700h("AppCommand-standby.xml", answers=6 + TAIL_COUNT)
     values, zones = appcommand.parse_status(text)
-    assert values == {"sound_mode_display": "Dolby Audio - Dolby Surround"}
+    assert values == {
+        "sound_mode_display": "Dolby Audio - Dolby Surround",
+        "volume_limit": "060",
+        "zone2_volume_limit": "OFF",
+    }
     assert zones == {
         1: {"power": False, "volume_db": -42.0, "source": "GAME", "muted": False},
         2: {"power": False, "volume_db": -40.0, "source": "SOURCE", "muted": False},
@@ -242,3 +246,31 @@ def test_a_zone_value_the_receiver_leaves_out_stays_out() -> None:
         1: {"power": True, "muted": True},
         2: {"volume_db": -30.5},
     }
+
+
+@pytest.mark.parametrize(
+    ("limit", "token"),
+    [("-20.0", "060"), ("-10.0", "070"), ("0.0", "080"), ("OFF", "OFF"), ("-15.0", None),
+     ("-19.5", None), ("", None)],
+)
+def test_the_volume_limit_as_telnet_gives_it(limit: str, token: str | None) -> None:
+    """Relative to 0 dB over HTTP, 060/070/080 or OFF in the select; other limits unknown."""
+    text = (
+        "<rx><cmd/><cmd/><cmd/>"
+        f"<cmd><zone1><volume>-40.0</volume><limit>{limit}</limit></zone1></cmd>"
+        f"<cmd/><cmd/>{TAIL}</rx>"
+    )
+    values = appcommand.parse_status(text)[0]
+    assert values.get("volume_limit") == token
+    assert "zone2_volume_limit" not in values
+
+
+def test_zone_2s_volume_limit_on_the_main_zones_scale() -> None:
+    """An AVR-X1700H read SSVCTZ2SLIM 070 back as -10.0 (060 and 080 as -20.0 and 0.0)."""
+    text = (
+        "<rx><cmd/><cmd/><cmd/>"
+        "<cmd><zone2><volume>-40</volume><limit>-10.0</limit></zone2></cmd>"
+        f"<cmd/><cmd/>{TAIL}</rx>"
+    )
+    assert appcommand.parse_status(text)[0] == {"zone2_volume_limit": "070"}
+
