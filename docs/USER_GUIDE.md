@@ -418,7 +418,11 @@ disabled yourself stays as it is.
 How often the receiver is checked over HTTP, whether now playing comes over
 HEOS, and how often the setup settings (graphic EQ, video setup) are read.
 The defaults suit almost every installation; turn HEOS off only if another
-program needs that connection.
+program needs that connection. **HTTP only** is for a receiver whose one
+telnet connection another program keeps: the integration then never opens it,
+and only power, volume, mute, source and the settings the receiver gives over
+HTTP stay usable, following changes within 10 seconds
+([reference](REFERENCE.md#options)).
 
 ## 6. Automations that work well
 

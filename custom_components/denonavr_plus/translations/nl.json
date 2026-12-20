@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Controle-interval",
           "heos": "Nu afspelen via HEOS",
+          "http_only": "Alleen HTTP",
           "setup_refresh": "Setup-instellingen lezen elke"
         },
         "data_description": {
           "poll_interval": "Hoe vaak de receiver via HTTP wordt gecontroleerd terwijl telnet verbonden is, in seconden. Wijzigingen komen hoe dan ook direct via telnet binnen; is telnet verbroken, dan wordt elke 10 seconden gecontroleerd.",
           "heos": "Toont titel, artiest en hoes van netwerkbronnen en biedt afspelen, pauzeren en overslaan. Zet het uit als een ander programma de HEOS-verbinding nodig heeft of als je geen netwerkbronnen gebruikt.",
+          "http_only": "Opent nooit de telnetverbinding, voor een receiver waarvan een ander programma de enige telnetsessie bezet houdt. Aan/uit, volume, dempen, bron en de via HTTP gelezen instellingen blijven bruikbaar en volgen wijzigingen op de receiver binnen 10 seconden; al het andere is niet beschikbaar. De signaalinformatie en de setupinstellingen worden niet vanzelf opnieuw gelezen.",
           "setup_refresh": "De grafische EQ, de video-instellingen en de versterkertoewijzing worden gelezen wanneer de verbinding tot stand komt en na elke wijziging vanuit Home Assistant. Dit leest ze daarnaast elke zoveel minuten, om wijzigingen in het menu van de receiver op te merken; 0 leest ze alleen dan."
         }
       },

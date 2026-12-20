@@ -680,3 +680,102 @@ def test_the_names_given_to_the_zones() -> None:
     assert parse_zone_names("<x><MainZone>Main Zone</MainZone><Zone2>Zone 2</Zone2></x>", zones) == {}
     assert parse_zone_names("<x><MainZone>", zones) == {}
     assert parse_zone_names(None, zones) == {}
+
+
+def _http_only_entry(hass: HomeAssistant) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.0.2.10"},
+        options={"http_only": True},
+        minor_version=CONFIG_MINOR_VERSION,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def test_http_only_asks_nothing_over_telnet(
+    hass: HomeAssistant, receiver_network: Any
+) -> None:
+    """No introspection, no answer probe, no persistent session: port 23 stays closed."""
+    probe = AsyncMock()
+    with patch("custom_components.denonavr_plus.avr.discovery.async_probe", probe):
+        entry = _http_only_entry(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    probe.assert_not_awaited()
+    assert not FakeTelnet.instances[-1].connected
+    device = entry.runtime_data.device
+    # The sources come from Deviceinfo, the model-dependent controls from nowhere.
+    assert device.discovery.sources
+    assert device.discovery.answered == set()
+
+
+async def test_http_only_keeps_what_the_receiver_answered_before(
+    hass: HomeAssistant, receiver_network: Any
+) -> None:
+    """Turned on after a start with telnet: the controls it answered then stay."""
+    with patch("custom_components.denonavr_plus.avr.discovery.async_probe", _probe_answering):
+        entry = MockConfigEntry(
+            domain=DOMAIN, data={CONF_HOST: "192.0.2.10"}, minor_version=CONFIG_MINOR_VERSION
+        )
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    answered = set(entry.runtime_data.device.discovery.answered)
+    assert answered
+    probe = AsyncMock()
+    with patch("custom_components.denonavr_plus.avr.discovery.async_probe", probe):
+        hass.config_entries.async_update_entry(entry, options={"http_only": True})
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    probe.assert_not_awaited()
+    assert entry.runtime_data.device.discovery.answered == answered
+    assert registry_entry(hass, entry, "select_auto_standby")
+
+
+async def test_http_only_does_not_wait_for_a_resync(
+    hass: HomeAssistant, receiver_network: Any
+) -> None:
+    """The ready wait is for telnet's first answers, which never come."""
+    from .fakes import _ORIGINAL_AWAIT_READY
+
+    entry = _http_only_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    device = entry.runtime_data.device
+    await asyncio.wait_for(_ORIGINAL_AWAIT_READY(device), timeout=1)
+
+
+async def test_http_only_does_not_ask_an_older_receiver_for_its_zones(
+    hass: HomeAssistant, receiver_network: Any
+) -> None:
+    """Without Deviceinfo the zones come from Z2? and Z3? over telnet: HTTP only skips it."""
+    from homeassistant.const import CONF_PORT
+
+    from .conftest import deviceinfo
+
+    probe = AsyncMock()
+    with (
+        patch("custom_components.denonavr_plus.avr.discovery.async_probe", probe),
+        patch.object(
+            GoformClient,
+            "async_get_device_info",
+            AsyncMock(return_value=deviceinfo("AVR-1912-Deviceinfo.xml")),
+        ),
+        patch.object(
+            GoformClient,
+            "async_get_main_zone",
+            AsyncMock(return_value=deviceinfo("AVR-1912-formMainZone_MainZoneXml.xml")),
+        ),
+    ):
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data={CONF_HOST: "192.0.2.12", CONF_PORT: 80},
+            options={"http_only": True},
+            minor_version=CONFIG_MINOR_VERSION,
+        )
+        entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    probe.assert_not_awaited()
+    assert [zone.id for zone in entry.runtime_data.device.discovery.zones] == ["main"]

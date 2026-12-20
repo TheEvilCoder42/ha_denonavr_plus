@@ -142,10 +142,14 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         http_port: int | None = None,
         *,
         heos: bool = True,
+        http_only: bool = False,
     ) -> None:
         self._host = host
         # Whether to open the HEOS channel for now playing (connection option).
         self._heos_enabled = heos
+        # Never open telnet (connection option): discovery skips its telnet
+        # questions and the HTTP poll stands in for good.
+        self._http_only = http_only
         self._session = session
         # The goform port; None until it is known (detected at the first
         # Deviceinfo read, or given from the stored config entry).
@@ -447,7 +451,8 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         generation = generation_of(self._discovery.device)
         if generation is not None:
             self._telnet.power_on_settle = generation.power_on_settle
-        await self._telnet.async_start()
+        if not self._http_only:
+            await self._telnet.async_start()
         # Best effort; the HEOS channel is auxiliary and self-heals on its own.
         # Receivers on port 80 have no HEOS; they report over telnet instead.
         if self._heos_enabled and not self.telnet_media:

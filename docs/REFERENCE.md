@@ -406,6 +406,15 @@ integration):
   once anyway; while telnet is down the check runs every 10 seconds.
 - **Now playing over HEOS** (default on): title, artist, cover and play/pause for
   network sources. Turn it off if another program needs the HEOS connection.
+- **HTTP only** (default off): never opens the telnet connection, for a receiver
+  whose one telnet session another program keeps. Discovery asks nothing over
+  telnet either: the inputs come from `Deviceinfo.xml`, and model-dependent
+  settings appear only if an earlier start or the capability check saw their
+  answer. Power, volume, mute, source and the settings read over HTTP stay usable
+  and follow changes on the receiver within 10 seconds (the check interval does
+  not apply); everything else is unavailable. The signal information and the
+  setup settings are not read again by themselves, and the receiver test and
+  capability check need telnet.
 - **Read setup settings every** … minutes (default 15): the graphic EQ, video
   setup and amp assign have no push. They are read when the connection comes up,
   after every change from Home Assistant, and at this interval to notice changes
@@ -441,7 +450,7 @@ firmware updates; that is the receiver's, not this integration's.
 
 | Port | Protocol | Purpose                                                                                                                                                                               | Ordinality |
 |------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
-| **23/tcp** | Telnet | Primary control channel and real‑time push: power, volume, mute, source, sound modes and all state updates                                                                            | **Required** |
+| **23/tcp** | Telnet | Primary control channel and real‑time push: power, volume, mute, source, sound modes and all state updates                                                                            | **Required**, unless the HTTP only option is on |
 | **8080/tcp** | HTTP (goform) | Discovery (`Deviceinfo.xml`), the reconciliation poll (`…StatusLite.xml`) and, while telnet is down, the commands (`formiPhoneAppDirect.xml`) and the sound state (`AppCommand.xml`, `AppCommand0300.xml`). Port 80 on receivers before 2016 | **Required** |
 | **60006/tcp** | HTTP (UPnP/AIOS) | Device description read at setup and after a reconnect, for firmware version and serial number; the ACT service to choose a sound mode such as *Dolby Audio - DD + DSur* | Optional (degrades gracefully) |
 | **1900/udp** | SSDP (multicast) | Automatic discovery of the receiver on the LAN                                                                                                                                        | Optional (auto‑discovery only) |

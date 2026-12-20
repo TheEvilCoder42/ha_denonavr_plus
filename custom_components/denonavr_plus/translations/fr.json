@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Intervalle de vérification",
           "heos": "Lecture en cours via HEOS",
+          "http_only": "HTTP uniquement",
           "setup_refresh": "Lire les réglages de configuration toutes les"
         },
         "data_description": {
           "poll_interval": "Fréquence à laquelle l'ampli-tuner est vérifié par HTTP tant que telnet est connecté, en secondes. Les changements arrivent de toute façon immédiatement par telnet ; si telnet est coupé, la vérification a lieu toutes les 10 secondes.",
           "heos": "Affiche le titre, l'artiste et la pochette des sources réseau et propose lecture, pause et saut. Désactivez-le si un autre programme a besoin de la connexion HEOS ou si vous n'utilisez pas de sources réseau.",
+          "http_only": "N'ouvre jamais la connexion telnet, pour un récepteur dont un autre programme occupe l'unique session telnet. Marche/arrêt, volume, sourdine, source et les réglages lus en HTTP restent utilisables et suivent les changements sur le récepteur en 10 secondes ; tout le reste est indisponible. Les informations du signal et les réglages de configuration ne sont pas relus d'eux-mêmes.",
           "setup_refresh": "L'égaliseur graphique, la configuration vidéo et l'affectation des amplis sont lus à l'établissement de la connexion et après chaque modification depuis Home Assistant. Ceci les lit en plus toutes les tant de minutes, pour remarquer les modifications faites dans le menu de l'ampli-tuner ; 0 ne les lit qu'à ces moments-là."
         }
       },

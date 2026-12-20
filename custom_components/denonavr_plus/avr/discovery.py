@@ -166,14 +166,15 @@ class DiscoveryMixin(DeviceBase):
         def feed(line: str) -> None:
             answered.update(zone for zone in ("Z2", "Z3") if line.startswith(zone))
 
-        await async_probe(
-            self._host,
-            list(LEGACY_ZONE_QUERIES),
-            feed,
-            lambda: answered == {"Z2", "Z3"},
-            deadline=1.5,
-            reply_wait=REPLY_WAIT_OLDER,
-        )
+        if not self._http_only:
+            await async_probe(
+                self._host,
+                list(LEGACY_ZONE_QUERIES),
+                feed,
+                lambda: answered == {"Z2", "Z3"},
+                deadline=1.5,
+                reply_wait=REPLY_WAIT_OLDER,
+            )
         for index in (2, 3):
             if f"Z{index}" not in answered:
                 break
@@ -336,7 +337,11 @@ class DiscoveryMixin(DeviceBase):
         await asyncio.gather(
             *([] if described else [self._timed("description", self._async_fetch_version_info())]),
             self._timed("setup_interface", self._async_discover_setup_interface()),
-            self._timed("introspection", self._async_probe_introspection()),
+            *(
+                []
+                if self._http_only
+                else [self._timed("introspection", self._async_probe_introspection())]
+            ),
         )
         self._add_network_source()
         self._add_bluetooth_source()
@@ -351,7 +356,7 @@ class DiscoveryMixin(DeviceBase):
             # to ask again; an older receiver takes 10-15 s for it.
             self._discovery.answered = {spec.id for spec in specs if spec.query in known.answered}
             self.known_answers = known
-        else:
+        elif not self._http_only:
             await self._timed("answers", self._async_probe_answered(specs))
         self.setup_timings["discovery"] = self._ms_since(started)
         return self._discovery
@@ -785,7 +790,8 @@ class DiscoveryMixin(DeviceBase):
 
         loop = asyncio.get_running_loop()
         started = loop.time()
-        deadline = started + timeout
+        # Without telnet nothing of the resync will come.
+        deadline = started + (0 if self._http_only else timeout)
         while loop.time() < deadline:
             # Channel levels come from SSLEV, or from CV on receivers without it
             # (AVR-X2000), which waited the whole timeout on every start.

@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Odstęp sprawdzania",
           "heos": "Odtwarzanie przez HEOS",
+          "http_only": "Tylko HTTP",
           "setup_refresh": "Odczytuj ustawienia konfiguracji co"
         },
         "data_description": {
           "poll_interval": "Jak często amplituner jest sprawdzany przez HTTP, gdy telnet jest połączony, w sekundach. Zmiany i tak przychodzą natychmiast przez telnet; gdy telnet jest rozłączony, sprawdzanie odbywa się co 10 sekund.",
           "heos": "Pokazuje tytuł, wykonawcę i okładkę źródeł sieciowych oraz oferuje odtwarzanie, pauzę i przeskakiwanie. Wyłącz, jeśli inny program potrzebuje połączenia HEOS lub nie używasz źródeł sieciowych.",
+          "http_only": "Nigdy nie otwiera połączenia telnet, dla amplitunera, którego jedyną sesję telnet zajmuje inny program. Zasilanie, głośność, wyciszenie, źródło i ustawienia odczytane przez HTTP pozostają dostępne i nadążają za zmianami na amplitunerze w ciągu 10 sekund; wszystko inne jest niedostępne. Informacje o sygnale i ustawienia konfiguracji nie są same odczytywane ponownie.",
           "setup_refresh": "Korektor graficzny, ustawienia wideo i przypisanie wzmacniaczy są odczytywane po nawiązaniu połączenia i po każdej zmianie z Home Assistant. Dodatkowo odczytuje je co tyle minut, aby zauważyć zmiany w menu amplitunera; 0 odczytuje je tylko wtedy."
         }
       },

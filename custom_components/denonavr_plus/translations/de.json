@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Prüfintervall",
           "heos": "Wiedergabe über HEOS",
+          "http_only": "Nur HTTP",
           "setup_refresh": "Setup-Einstellungen lesen alle"
         },
         "data_description": {
           "poll_interval": "Wie oft der Receiver über HTTP geprüft wird, solange Telnet verbunden ist, in Sekunden. Änderungen kommen ohnehin sofort über Telnet; ist Telnet getrennt, wird alle 10 Sekunden geprüft.",
           "heos": "Zeigt Titel, Interpret und Cover von Netzwerkquellen und bietet Wiedergabe, Pause und Springen. Schalte es aus, wenn ein anderes Programm die HEOS-Verbindung braucht oder du keine Netzwerkquellen nutzt.",
+          "http_only": "Öffnet nie die Telnet-Verbindung, für einen Receiver, dessen einzige Telnet-Sitzung ein anderes Programm belegt. Ein/Aus, Lautstärke, Stummschaltung, Quelle und die über HTTP gelesenen Einstellungen bleiben nutzbar und folgen Änderungen am Receiver innerhalb von 10 Sekunden; alles andere ist nicht verfügbar. Die Signalinformationen und die Setup-Einstellungen werden nicht von selbst erneut gelesen.",
           "setup_refresh": "Grafik-EQ, Video-Setup und Endstufenzuweisung werden beim Verbindungsaufbau und nach jeder Änderung aus Home Assistant gelesen. Zusätzlich alle so viele Minuten, um Änderungen im Menü des Receivers zu bemerken; 0 liest sie nur dann."
         }
       },

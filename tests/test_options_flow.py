@@ -302,7 +302,9 @@ async def test_connection_options_open_without_the_receiver(hass: HomeAssistant)
     defaults = {
         str(key): key.default() for key in result["data_schema"].schema
     }
-    assert defaults == {"poll_interval": 60, "heos": True, "setup_refresh": 15}
+    assert defaults == {
+        "poll_interval": 60, "heos": True, "http_only": False, "setup_refresh": 15
+    }
 
 
 async def test_connection_options_reload_the_entry(
@@ -310,7 +312,8 @@ async def test_connection_options_reload_the_entry(
 ) -> None:
     result = await options_step(hass, loaded_entry, "connection")
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"poll_interval": 120.0, "heos": False, "setup_refresh": 0.0}
+        result["flow_id"],
+        {"poll_interval": 120.0, "heos": False, "http_only": False, "setup_refresh": 0.0},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert loaded_entry.options["poll_interval"] == 120
@@ -319,7 +322,9 @@ async def test_connection_options_reload_the_entry(
     await hass.async_block_till_done()
     assert loaded_entry.state is ConfigEntryState.LOADED
     coordinator = loaded_entry.runtime_data
-    assert coordinator.connection == {"poll_interval": 120, "heos": False, "setup_refresh": 0}
+    assert coordinator.connection == {
+        "poll_interval": 120, "heos": False, "http_only": False, "setup_refresh": 0
+    }
     assert coordinator.update_interval == timedelta(seconds=120)
 
 
