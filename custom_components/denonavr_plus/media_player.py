@@ -564,7 +564,7 @@ class DenonAvrMediaPlayer(MediaBrowserMixin, LinkedPlayerMixin, FadeMixin, Media
         """The active mode under the receiver's name for it, before renaming."""
 
         values = self.coordinator.data.values
-        mode = values.get("sound_mode_display") or values.get("sound_mode")
+        mode = self._device.sound_mode_shown() or values.get("sound_mode")
         if not mode:
             return None
         discovery = self._device.discovery
