@@ -61,6 +61,9 @@ RECONCILE_INTERVAL = timedelta(seconds=60)
 # link comes up, after own writes, and every so many minutes (0: never).
 OPT_POLL_INTERVAL = "poll_interval"
 OPT_HEOS = "heos"
+# Never open telnet: everything over HTTP, for a receiver whose one telnet
+# session another program keeps (connection option).
+OPT_HTTP_ONLY = "http_only"
 OPT_SETUP_REFRESH = "setup_refresh"
 DEFAULT_SETUP_REFRESH = 15  # minutes
 

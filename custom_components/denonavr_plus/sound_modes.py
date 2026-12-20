@@ -57,6 +57,9 @@ _SPELLED = {"TRUEHD": "TrueHD"}
 #: All-capitals names (older receivers, the tokens of MS) of the two multichannel modes.
 _CAPS_STEREO = {"MCH STEREO", "MULTI CH STEREO"}
 _CAPS_INPUT = "MULTI CH IN"
+#: The Dolby modes as MS reports them: "DOLBY AUDIO-" and the format or upmixer.
+_CAPS_DOLBY_AUDIO = "DOLBY AUDIO-"
+_CAPS_DOLBY = {key.upper(): value for key, value in _DOLBY.items()}
 
 
 def _written(text: str) -> str:
@@ -94,6 +97,12 @@ def readable(name: str, words: Mapping[str, str] = WORDS) -> str:
         if text == _CAPS_INPUT or text.startswith(_CAPS_INPUT + " "):
             word = words.get(MULTICHANNEL_INPUT, WORDS[MULTICHANNEL_INPUT])
             return word + _written(text[len(_CAPS_INPUT) :])
+        if text.startswith(_CAPS_DOLBY_AUDIO):
+            # MS reports the Dolby modes as "DOLBY AUDIO-DSUR", "DOLBY AUDIO-DD+DSUR".
+            rest = text[len(_CAPS_DOLBY_AUDIO) :]
+            upmixer = rest.rsplit("+", 1)[1] if "+" in rest.rstrip("+") else rest
+            if upmixer in _CAPS_DOLBY:
+                return _CAPS_DOLBY[upmixer]
         if all(word.isalpha() for word in text.split(" ")):
             return _written(text)
         # A sign or a digit ("M CH IN+DOLBY EX", "DTS:X", "7CH STEREO"):

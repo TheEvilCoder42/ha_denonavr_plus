@@ -34,6 +34,7 @@ from homeassistant.helpers.selector import (
 from .sound_modes import OPT_READABLE_SOUND_MODES
 from .const import (
     OPT_HEOS,
+    OPT_HTTP_ONLY,
     OPT_POLL_INTERVAL,
     OPT_SETUP_REFRESH,
 )
@@ -149,7 +150,7 @@ class DenonAvrOptionsFlow(ReceiverTestSteps, PlaybackSteps, ActivitySteps, Optio
     async def async_step_connection(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Poll interval, HEOS and how often the setup settings are read.
+        """Poll interval, HEOS, HTTP only and how often the setup settings are read.
 
         Opens without the receiver; a change reloads the entry.
         """
@@ -159,6 +160,7 @@ class DenonAvrOptionsFlow(ReceiverTestSteps, PlaybackSteps, ActivitySteps, Optio
                 {
                     OPT_POLL_INTERVAL: int(user_input[OPT_POLL_INTERVAL]),
                     OPT_HEOS: user_input[OPT_HEOS],
+                    OPT_HTTP_ONLY: user_input[OPT_HTTP_ONLY],
                     OPT_SETUP_REFRESH: int(user_input[OPT_SETUP_REFRESH]),
                 }
             )
@@ -174,6 +176,9 @@ class DenonAvrOptionsFlow(ReceiverTestSteps, PlaybackSteps, ActivitySteps, Optio
                     )
                 ),
                 vol.Required(OPT_HEOS, default=current[OPT_HEOS]): BooleanSelector(),
+                vol.Required(
+                    OPT_HTTP_ONLY, default=current[OPT_HTTP_ONLY]
+                ): BooleanSelector(),
                 vol.Required(
                     OPT_SETUP_REFRESH, default=current[OPT_SETUP_REFRESH]
                 ): NumberSelector(

@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Intervalo de verificação",
           "heos": "A reproduzir via HEOS",
+          "http_only": "Apenas HTTP",
           "setup_refresh": "Ler as definições de configuração a cada"
         },
         "data_description": {
           "poll_interval": "Com que frequência o recetor é verificado por HTTP enquanto o telnet está ligado, em segundos. As alterações chegam de qualquer forma de imediato por telnet; com o telnet desligado, a verificação é feita a cada 10 segundos.",
           "heos": "Mostra título, artista e capa das fontes de rede e oferece reproduzir, pausar e saltar. Desative-o se outro programa precisar da ligação HEOS ou se não usar fontes de rede.",
+          "http_only": "Nunca abre a ligação telnet, para um recetor cuja única sessão telnet outro programa ocupa. Ligar/desligar, volume, silêncio, fonte e as definições lidas por HTTP continuam utilizáveis e acompanham as alterações no recetor em 10 segundos; tudo o resto fica indisponível. As informações do sinal e as definições de configuração não são lidas de novo por si.",
           "setup_refresh": "O equalizador gráfico, a configuração de vídeo e a atribuição de amplificadores são lidos quando a ligação é estabelecida e após cada alteração a partir do Home Assistant. Isto lê-os também a cada tantos minutos, para notar alterações feitas no menu do recetor; 0 lê-os só nessas alturas."
         }
       },

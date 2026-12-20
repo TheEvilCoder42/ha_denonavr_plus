@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Intervallo di controllo",
           "heos": "In riproduzione tramite HEOS",
+          "http_only": "Solo HTTP",
           "setup_refresh": "Leggi le impostazioni di setup ogni"
         },
         "data_description": {
           "poll_interval": "Ogni quanto il sintoamplificatore viene controllato via HTTP mentre telnet è connesso, in secondi. Le modifiche arrivano comunque subito tramite telnet; se telnet è interrotto, il controllo avviene ogni 10 secondi.",
           "heos": "Mostra titolo, artista e copertina delle sorgenti di rete e offre riproduzione, pausa e salto. Disattivalo se un altro programma ha bisogno della connessione HEOS o se non usi sorgenti di rete.",
+          "http_only": "Non apre mai la connessione telnet, per un ricevitore la cui unica sessione telnet è occupata da un altro programma. Accensione, volume, muto, sorgente e le impostazioni lette via HTTP restano utilizzabili e seguono le modifiche sul ricevitore entro 10 secondi; tutto il resto non è disponibile. Le informazioni sul segnale e le impostazioni di configurazione non vengono rilette da sole.",
           "setup_refresh": "L'equalizzatore grafico, il setup video e l'assegnazione degli amplificatori vengono letti all'avvio della connessione e dopo ogni modifica da Home Assistant. Questo li legge anche ogni tot minuti, per notare le modifiche fatte nel menu del sintoamplificatore; 0 li legge solo in quei momenti."
         }
       },

@@ -999,3 +999,23 @@ async def test_a_pushed_change_does_not_put_off_the_poll(
         await hass.async_block_till_done()
     assert hass.states.get(main).state == "-39.0"
     reschedule.assert_not_called()
+
+
+async def test_http_only_raises_no_telnet_repair_and_polls_every_10_s(
+    hass: HomeAssistant, receiver_network: Any, freezer: FrozenDateTimeFactory
+) -> None:
+    """Telnet is never opened on purpose: no repair, and the HTTP poll stands in for good."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.0.2.10"},
+        options={"http_only": True},
+        minor_version=CONFIG_MINOR_VERSION,
+    )
+    entry.add_to_hass(hass)
+    with patch.object(GoformClient, "async_get_status", AsyncMock(return_value=HTTP_OK)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        await _pass(hass, freezer, 10)
+    assert _issue(hass, entry) is None
+    assert entry.runtime_data.update_interval == HTTP_FALLBACK_INTERVAL
+    assert entry.runtime_data.device.http_reachable

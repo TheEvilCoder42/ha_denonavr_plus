@@ -124,6 +124,13 @@ ACT_SET_WAIT = 30.0
 #: How long a mode picked over HTTP takes before the list shows it.
 SOUND_MODE_SETTLE = 1.0
 
+
+def _mode_key(name: str) -> str:
+    """A sound mode's name or MS token, reduced so that both spellings compare."""
+
+    key = "".join(name.upper().replace("DOLBY SURROUND", "DSUR").split()).replace("-", "")
+    return key.removeprefix("DOLBYAUDIO")
+
 def _steps(start: int, target: int) -> list[str]:
     """The knob turns from one position of the sound mode list to another."""
 
@@ -142,10 +149,14 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         http_port: int | None = None,
         *,
         heos: bool = True,
+        http_only: bool = False,
     ) -> None:
         self._host = host
         # Whether to open the HEOS channel for now playing (connection option).
         self._heos_enabled = heos
+        # Never open telnet (connection option): discovery skips its telnet
+        # questions and the HTTP poll stands in for good.
+        self._http_only = http_only
         self._session = session
         # The goform port; None until it is known (detected at the first
         # Deviceinfo read, or given from the stored config entry).
@@ -452,7 +463,8 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         generation = generation_of(self._discovery.device)
         if generation is not None:
             self._telnet.power_on_settle = generation.power_on_settle
-        await self._telnet.async_start()
+        if not self._http_only:
+            await self._telnet.async_start()
         # Best effort; the HEOS channel is auxiliary and self-heals on its own.
         # Receivers on port 80 have no HEOS; they report over telnet instead.
         if self._heos_enabled and not self.telnet_media:
@@ -1398,6 +1410,43 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
 
         features = self._discovery.features
         return [name for name in self._profile.listed_sound_modes if name in features]
+
+    def sound_mode_shown(self) -> str | None:
+        """The active mode's name: the one OPSML flags, unless MS contradicts it.
+
+        Without an input signal an AVR-X1700H flags Stereo in OPSML and
+        OPSMLALL while MS reports DOLBY AUDIO-DSUR, the mode it is in
+        (TheEvilCoder42, issue #23). A flagged Stereo mode that MS does not
+        confirm is stale; MS's mode is shown then.
+        """
+
+        values = self._state.values
+        display = values.get("sound_mode_display")
+        wire = values.get("sound_mode")
+        if (
+            isinstance(display, str)
+            and isinstance(wire, str)
+            and wire
+            and "STEREO" in display.upper()
+            and "STEREO" not in wire.upper()
+        ):
+            return self._listed_sound_mode_of(wire) or self.fallback_sound_mode_name(wire) or wire
+        return display if isinstance(display, str) else None
+
+    def _listed_sound_mode_of(self, wire: str) -> str | None:
+        """The receiver's listed name of a mode it reports with MS, if it lists one.
+
+        MS gives "DOLBY AUDIO-DSUR" or "DOLBY AUDIO-DD+DSUR" where the lists say
+        "Dolby Audio - Dolby Surround", "Dolby Surround" or "Dolby Audio - DD +
+        DSur": compared without case, spaces, dashes and the "Dolby Audio" in front.
+        """
+
+        token = _mode_key(wire)
+        listed = [*self._discovery.current_sound_modes, *self._discovery.all_sound_modes]
+        for name in listed:
+            if self._resolve_sound_mode_wire(name) == wire or _mode_key(name) == token:
+                return name
+        return None
 
     def fallback_sound_mode_name(self, wire: str) -> str | None:
         """The listed name of a reported mode token ("MCH STEREO" -> "MULTI CH STEREO")."""
