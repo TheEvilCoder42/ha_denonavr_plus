@@ -260,10 +260,11 @@ def parse_status(
     elements = answers(text, len(STATUS_GETTERS) + len(_ZONE_CMDS))
     if elements is None:
         return {}, {}
-    count = len(STATUS_GETTERS)
-    values = _values(STATUS_GETTERS, elements[:count])
-    values.update(_limits(elements[count + 1]))
-    return values, _zones(elements[count:])
+    lead, zones = len(_LEAD), len(_LEAD) + len(_ZONE_CMDS)
+    values = _values(_LEAD, elements[:lead])
+    values.update(_values(_TAIL, elements[zones:]))
+    values.update(_limits(elements[lead + 1]))
+    return values, _zones(elements[lead:zones])
 
 
 def _limits(volume: ET.Element) -> dict[str, object]:
@@ -346,6 +347,23 @@ def _tone(cmd: ET.Element) -> dict[str, object]:
     return values
 
 
+def _subwoofer(cmd: ET.Element) -> dict[str, object]:
+    """The subwoofer levels (dB) while they can be set.
+
+    The top-level <status> is 1 only with a signal and the subwoofer output
+    on (PSSWR ON); otherwise the levels are empty, as PSSWL goes unanswered.
+    """
+
+    if _text(cmd, "status") != "1":
+        return {}
+    values: dict[str, object] = {}
+    for key, tag in (("subwoofer_level", "sw1level"), ("subwoofer_2_level", "sw2level")):
+        level = _db(_text(cmd, tag))
+        if level is not None:
+            values[key] = level
+    return values
+
+
 def _audyssey(cmd: ET.Element) -> dict[str, object]:
     params = _params(cmd)
     values: dict[str, object] = {}
@@ -364,6 +382,11 @@ SURROUND = Getter(
 TONE = Getter(
     '<cmd id="1">GetToneControl</cmd>', frozenset({"tone_control", "bass", "treble"}), _tone
 )
+SUBWOOFER = Getter(
+    '<cmd id="1">GetSubwooferLevel</cmd>',
+    frozenset({"subwoofer_level", "subwoofer_2_level"}),
+    _subwoofer,
+)
 AUDYSSEY = Getter(
     '<cmd id="3"><name>GetAudyssey</name><list>'
     '<param name="multeq"></param>'
@@ -375,7 +398,11 @@ AUDYSSEY = Getter(
 )
 
 #: What each page is asked on every read (AppCommand.xml, AppCommand0300.xml).
-STATUS_GETTERS = (SURROUND, TONE)
+#: The zones' commands sit between _LEAD and _TAIL, in the order an AVR-X1700H
+#: was recorded answering them (tests/fixtures/AVR-X1700H).
+_LEAD = (SURROUND, TONE)
+_TAIL = (SUBWOOFER,)
+STATUS_GETTERS = _LEAD + _TAIL
 SETUP_GETTERS = (AUDYSSEY,)
 #: Every zone's power, volume, source and mute, in place of a StatusLite page per zone.
 _ZONE_CMDS = (
@@ -388,5 +415,7 @@ _ZONE_TAG = re.compile(r"^zone\d$")
 _LIMITS = ("060", "070", "080")
 #: The value keys STATUS_REQUEST can report.
 STATUS_KEYS = keys(STATUS_GETTERS) | {"volume_limit", "zone2_volume_limit"}
-STATUS_REQUEST = request([getter.cmd for getter in STATUS_GETTERS] + list(_ZONE_CMDS))
+STATUS_REQUEST = request(
+    [getter.cmd for getter in _LEAD] + list(_ZONE_CMDS) + [getter.cmd for getter in _TAIL]
+)
 SETUP_REQUEST = request([getter.cmd for getter in SETUP_GETTERS])

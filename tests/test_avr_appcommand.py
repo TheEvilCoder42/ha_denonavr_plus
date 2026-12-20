@@ -274,3 +274,21 @@ def test_zone_2s_volume_limit_on_the_main_zones_scale() -> None:
     )
     assert appcommand.parse_status(text)[0] == {"zone2_volume_limit": "070"}
 
+
+def test_the_subwoofer_level_while_it_can_be_set() -> None:
+    """As an AVR-X1700H answered while playing, with the subwoofer output on."""
+    playing = (
+        "<rx><cmd><status>1</status><sw1status>1</sw1status>"
+        "<sw1dispname>Subwoofer 1</sw1dispname><sw1level>-10.0dB</sw1level>"
+        "<sw1value>4</sw1value></cmd></rx>"
+    )
+    assert appcommand.parse((appcommand.SUBWOOFER,), playing) == {"subwoofer_level": -10.0}
+
+
+def test_no_subwoofer_level_while_it_cannot_be_set() -> None:
+    """In standby (status 0) the levels are empty, as PSSWL goes unanswered."""
+    standby = x1700h("AppCommand-standby.xml")
+    sub = appcommand.answers(standby, 10)[6]  # type: ignore[index]
+    assert appcommand.SUBWOOFER.parse(sub) == {}
+    held = "<rx><cmd><status>0</status><sw1level>-10.0dB</sw1level></cmd></rx>"
+    assert appcommand.parse((appcommand.SUBWOOFER,), held) == {}
