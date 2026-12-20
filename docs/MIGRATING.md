@@ -68,12 +68,22 @@ Asked for a response in a script, it returns the receiver's answer
 
 ## The HEOS integration
 
-**Denon HEOS** can stay installed: it serves your other HEOS devices, such
-as Denon Home speakers, and groups across them, and HEOS accepts several
-connections, so the two do not get in each other's way. For the receiver
-itself, its media player here shows the same as the HEOS one; you can
-disable the receiver's player in Denon HEOS if you don't want it twice.
-[What each one covers](../README.md#and-the-heos-integration).
+**Denon HEOS** is one entry for every HEOS device in the home, with a player
+for the receiver among them. When you add the receiver, Denon AVR Plus
+offers to take that player over too:
+
+- **The receiver is the only device in Denon HEOS:** Denon HEOS is disabled
+  and the receiver's player moves here with its entity ID, room and history,
+  unless the official integration's media player takes the main zone (then
+  its ID stays and the HEOS one is replaced).
+- **Denon HEOS has other devices** (Denon Home speakers and the like): it
+  stays on for them, and only the receiver's player is disabled. Its ID is
+  replaced by the main zone's player, and the repair lists where you use it.
+- Groups with other HEOS speakers stay with Denon HEOS. To keep grouping the
+  receiver there, enable its HEOS player again; both may run side by side.
+
+[What each one covers](../README.md#and-the-heos-integration) ·
+[details in the user guide](USER_GUIDE.md#from-denon-heos)
 
 ## Switch
 
@@ -81,7 +91,8 @@ disable the receiver's player in Denon HEOS if you don't want it twice.
    **Denon AVR Plus**, **Install**, restart if asked.
 2. Add the receiver (it usually shows up under Settings → Devices &
    services → **Discovered**). It finds the official integration's entry
-   and asks: choose **Take over**.
+   and asks; with Denon HEOS as well, it names both. Choose **Take over**
+   (or **Take over both**).
 3. The official entry is disabled, not deleted, and the entities move.
    Look at the repair that lists what to change in your automations.
 

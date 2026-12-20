@@ -636,3 +636,18 @@ async def test_the_setup_notes_its_own_time(loaded_entry: MockConfigEntry) -> No
     timings = loaded_entry.runtime_data.device.setup_timings
     assert {"first_refresh", "platforms", "entry_setup"} <= set(timings)
     assert timings["entry_setup"] >= timings["platforms"] >= 0
+
+
+async def test_the_heos_move_is_offered_once_heos_runs(
+    hass: HomeAssistant, receiver_network: Any
+) -> None:
+    """After each start, once the HEOS connection knows the receiver's player."""
+    from custom_components.denonavr_plus import move
+
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_HOST: HOST}, minor_version=CONFIG_MINOR_VERSION)
+    entry.add_to_hass(hass)
+    check = AsyncMock()
+    with patch.object(move, "async_update_heos_issue", check):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    check.assert_awaited_once_with(hass, entry)

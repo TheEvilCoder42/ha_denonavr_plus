@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 #: The sound mode groups the official integration took as sound modes;
@@ -30,6 +30,13 @@ _ATTRIBUTE_TEMPLATES = (
 )
 #: Nothing replaces it: the action is not needed any more, or there is none.
 NONE = "–"
+#: The official HEOS integration's actions that have one here.
+_HEOS_ACTIONS = {
+    "heos.get_queue": "denonavr_plus.get_queue",
+    "heos.remove_from_queue": "denonavr_plus.remove_from_queue",
+    "heos.move_queue_item": "denonavr_plus.move_queue_item",
+}
+_ENTITY_ID = re.compile(r"\b[a-z_]+\.[a-z0-9_]+\b")
 
 
 @dataclass(frozen=True)
@@ -41,6 +48,9 @@ class Replacements:
     dynamic_eq_switch: str | None = None
     sound_mode_group_select: str | None = None
     sound_modes: frozenset[str] = frozenset()
+    #: Entities left behind (the HEOS player of a receiver whose official
+    #: media player was taken over) and the entity here that replaces each.
+    renamed: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -60,25 +70,28 @@ def findings(configs: list[tuple[str, Any]], replace: Replacements) -> list[Find
 
     found: list[Finding] = []
     for owner, config in configs:
-        for node in _walk(config):
+        for node, grouped in _walk(config):
             if isinstance(node, str):
                 found += _template(owner, node, replace)
+                found += _renamed_in_text(owner, node, replace, grouped=grouped)
             else:
                 found += _action(owner, node, replace)
                 found += _attribute_condition(owner, node, replace)
     return list(dict.fromkeys(found))
 
 
-def _walk(node: Any) -> Iterator[Any]:
+def _walk(node: Any, grouped: bool = False) -> Iterator[tuple[Any, bool]]:
+    """Every dict and string, and whether it stands in `group_members`."""
+
     if isinstance(node, dict):
-        yield node
-        for value in node.values():
-            yield from _walk(value)
+        yield node, grouped
+        for key, value in node.items():
+            yield from _walk(value, grouped or key == "group_members")
     elif isinstance(node, list):
         for value in node:
-            yield from _walk(value)
+            yield from _walk(value, grouped)
     elif isinstance(node, str):
-        yield node
+        yield node, grouped
 
 
 def _targets(node: dict[str, Any]) -> list[str]:
@@ -109,6 +122,12 @@ def _action(owner: str, node: dict[str, Any], replace: Replacements) -> list[Fin
     )
     if action is None:
         return []
+    if action.startswith("heos."):
+        # Only for the receiver's player: other HEOS speakers keep theirs.
+        mine = replace.moved | replace.renamed.keys()
+        if not any(target in mine for target in _targets(node)):
+            return []
+        return [Finding(owner, action, _HEOS_ACTIONS.get(action, NONE))]
     if action == "denonavr.get_command":
         return [Finding(owner, action, "denonavr_plus.send_command")]
     if action == "denonavr.set_dynamic_eq":
@@ -127,6 +146,22 @@ def _action(owner: str, node: dict[str, Any], replace: Replacements) -> list[Fin
     if mode.upper() in GENRE_GROUPS and replace.sound_mode_group_select:
         return [Finding(owner, old, f"select.select_option {replace.sound_mode_group_select}")]
     return [Finding(owner, old, "sound_mode_list")]
+
+
+def _renamed_in_text(owner: str, text: str, replace: Replacements, *, grouped: bool = False) -> list[Finding]:
+    """An entity left behind, wherever its id stands: targets, triggers, templates.
+
+    In a HEOS group (`group_members`) nothing replaces it: groups with
+    other HEOS speakers stay with `heos`.
+    """
+
+    if not replace.renamed:
+        return []
+    return [
+        Finding(owner, found, NONE if grouped else replace.renamed[found])
+        for found in _ENTITY_ID.findall(text)
+        if found in replace.renamed
+    ]
 
 
 def _attribute(owner: str, entity: str, attribute: str, replace: Replacements) -> list[Finding]:

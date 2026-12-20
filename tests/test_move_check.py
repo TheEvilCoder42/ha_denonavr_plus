@@ -94,3 +94,37 @@ def test_each_place_once() -> None:
         Finding("script.a", "denonavr.get_command", "denonavr_plus.send_command"),
         Finding("script.b", "denonavr.get_command", "denonavr_plus.send_command"),
     ]
+
+
+def test_a_heos_player_left_behind_is_listed_with_its_replacement() -> None:
+    """The HEOS player disabled next to the official one: its id, in every form."""
+    replace = Replacements(
+        moved=frozenset({"media_player.wohnzimmer"}),
+        renamed={"media_player.wohnzimmer_heos": "media_player.wohnzimmer"},
+    )
+    config = {
+        "triggers": [{"trigger": "state", "entity_id": ["media_player.wohnzimmer_heos"]}],
+        "conditions": [{"condition": "template", "value_template": "{{ is_state('media_player.wohnzimmer_heos', 'on') }}"}],
+        "actions": [
+            {"action": "heos.remove_from_queue", "target": {"entity_id": "media_player.wohnzimmer_heos"}},
+            {"action": "heos.group_volume_set", "target": {"entity_id": "media_player.wohnzimmer_heos"}},
+            {"action": "heos.get_queue", "target": {"entity_id": "media_player.kueche"}},
+            {"action": "media_player.join", "target": {"entity_id": "media_player.kueche"}, "data": {"group_members": ["media_player.wohnzimmer_heos"]}},
+            {"action": "media_player.media_pause", "target": {"entity_id": "media_player.wohnzimmer"}},
+        ],
+    }
+    lines = [finding.line() for finding in findings([("automation.x", config)], replace)]
+    assert lines == [
+        "automation.x: media_player.wohnzimmer_heos → media_player.wohnzimmer",
+        "automation.x: heos.remove_from_queue → denonavr_plus.remove_from_queue",
+        "automation.x: heos.group_volume_set → –",
+        # In a HEOS group nothing here replaces it.
+        "automation.x: media_player.wohnzimmer_heos → –",
+    ]
+
+
+def test_heos_actions_of_other_speakers_are_left_alone() -> None:
+    """Without a HEOS move, heos actions are for the other HEOS devices."""
+    replace = Replacements(moved=frozenset({"media_player.wohnzimmer"}))
+    config = {"actions": [{"action": "heos.get_queue", "target": {"entity_id": "media_player.kueche"}}]}
+    assert findings([("automation.x", config)], replace) == []

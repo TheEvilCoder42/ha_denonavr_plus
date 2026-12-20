@@ -55,6 +55,30 @@
           "move_no": "Leave the old entry alone. Both connected at once disturb each other; a repair offers the move later"
         }
       },
+      "move_offer_both": {
+        "title": "Replace two integrations?",
+        "description": "Denon AVR Plus replaces two integrations for {model}: {integration} (entry \"{title}\") and {heos} (the receiver's player). The {integration} entry is disabled (it stays and can be enabled again), and its entities move here with their entity IDs, names, areas and history, so automations and dashboards keep working. The receiver's player in {heos} is not needed any more: if the receiver is the only device of {heos}, that entry is disabled; otherwise only the player is disabled and {heos} stays on for your other HEOS devices. Automations that use the player's ID are listed in a repair afterwards with the ID that replaces it, together with anything else that works differently here. The move can be undone in the options.",
+        "menu_options": {
+          "move_yes": "Take over both",
+          "move_no": "Set up separately"
+        },
+        "menu_option_descriptions": {
+          "move_yes": "Disable the old entry and the receiver's HEOS player, take the entities over",
+          "move_no": "Leave both alone. The old entry and this one disturb each other on the control connection; a repair offers the move later"
+        }
+      },
+      "move_offer_heos": {
+        "title": "Take over from Denon HEOS?",
+        "description": "{model} is also a player in {heos}. Denon AVR Plus shows what plays over HEOS on the receiver's own media player. If the receiver is the only device of {heos}, that entry is disabled and the player moves here with its entity ID, name, area and history. Otherwise {heos} stays on for your other HEOS devices and only the receiver's player is disabled, as the player of a running integration cannot move; automations that use its ID are then listed in a repair with the ID that replaces it. Groups with other HEOS speakers stay with {heos}. The move can be undone in the options.",
+        "menu_options": {
+          "move_yes": "Take the player over",
+          "move_no": "Set up separately"
+        },
+        "menu_option_descriptions": {
+          "move_yes": "Take the receiver's HEOS player over, or disable it",
+          "move_no": "Keep it in Denon HEOS: the receiver then shows twice; a repair offers the move later"
+        }
+      },
       "telnet_unavailable": {
         "title": "The receiver does not accept a control connection",
         "description": "{model} answers on the network, but not on its control connection (telnet, port 23). Without it, Home Assistant controls it over the web interface: power, volume, mute, source and, from 2013, sound mode, tone and Audyssey, with up to 10 seconds delay. The other settings and instant updates need the control connection.\n\nThe receiver allows one control connection at a time. Common causes:\n\n- Another integration or program holds it, for example the official Denon AVR integration with telnet on, or another home automation system.\n- The Denon or Marantz AVR Remote app while its tuner screen is open.\n- A firewall or VLAN rule blocks port 23.\n\nRemove the cause and check again, or continue: the integration connects by itself once the port is free.",
@@ -1862,6 +1886,21 @@
         },
         "abort": {
           "move_not_possible": "The move is not possible right now: one of the two entries is not loaded."
+        }
+      }
+    },
+    "move_heos_available": {
+      "title": "{title} is also a player in {integration}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Take over the HEOS player",
+            "description": "The receiver shows twice: here and as a player in {integration}. If the receiver is the only device of {integration}, that entry is disabled and its player moves here with its entity ID, name, area and history. Otherwise {integration} stays on for your other HEOS devices and only the receiver's player is disabled; automations that use its ID are listed afterwards with the ID that replaces it. The move can be undone in the options. To keep both, ignore this repair."
+          }
+        },
+        "abort": {
+          "move_not_possible": "The move is not possible right now: one of the two entries is not loaded.",
+          "heos_player_not_found": "The receiver's HEOS player was not found: its HEOS connection is not up yet, or the player is off or gone. Try again in a minute."
         }
       }
     },

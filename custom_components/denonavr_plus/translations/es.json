@@ -55,6 +55,30 @@
           "move_no": "Dejar la entrada antigua. Conectadas a la vez se molestan; una reparación ofrece el traslado más tarde"
         }
       },
+      "move_offer_both": {
+        "title": "¿Sustituir dos integraciones?",
+        "description": "Denon AVR Plus sustituye dos integraciones para {model}: {integration} (entrada «{title}») y {heos} (el reproductor del receptor). La entrada de {integration} se desactiva (se conserva y se puede volver a activar) y sus entidades pasan aquí con sus ID de entidad, nombres, áreas e historial, así que las automatizaciones y los paneles siguen funcionando. El reproductor del receptor en {heos} ya no hace falta: si el receptor es el único dispositivo de {heos}, esa entrada se desactiva; si no, solo se desactiva el reproductor y {heos} sigue activa para sus otros dispositivos HEOS. Las automatizaciones que usan el ID del reproductor se muestran después en una reparación con el ID que lo sustituye, junto con lo demás que aquí funcione de otra forma. El traslado se puede deshacer en las opciones.",
+        "menu_options": {
+          "move_yes": "Tomar ambas",
+          "move_no": "Configurar por separado"
+        },
+        "menu_option_descriptions": {
+          "move_yes": "Desactivar la entrada antigua y el reproductor HEOS del receptor, tomar las entidades",
+          "move_no": "Dejar ambas. La entrada antigua y esta se molestan en la conexión de control; una reparación ofrece el traslado más tarde"
+        }
+      },
+      "move_offer_heos": {
+        "title": "¿Tomar el control desde Denon HEOS?",
+        "description": "{model} también es un reproductor en {heos}. Denon AVR Plus muestra lo que suena por HEOS en el propio reproductor multimedia del receptor. Si el receptor es el único dispositivo de {heos}, esa entrada se desactiva y el reproductor pasa aquí con su ID de entidad, nombre, área e historial. Si no, {heos} sigue activa para sus otros dispositivos HEOS y solo se desactiva el reproductor del receptor, porque el reproductor de una integración en marcha no puede trasladarse; las automatizaciones que usan su ID se muestran entonces en una reparación con el ID que lo sustituye. Los grupos con otros altavoces HEOS siguen en {heos}. El traslado se puede deshacer en las opciones.",
+        "menu_options": {
+          "move_yes": "Tomar el reproductor",
+          "move_no": "Configurar por separado"
+        },
+        "menu_option_descriptions": {
+          "move_yes": "Tomar el reproductor HEOS del receptor o desactivarlo",
+          "move_no": "Dejarlo en Denon HEOS: el receptor aparece entonces dos veces; una reparación ofrece el traslado más tarde"
+        }
+      },
       "telnet_unavailable": {
         "title": "El receptor no acepta una conexión de control",
         "description": "{model} responde en la red, pero no en su conexión de control (telnet, puerto 23). Sin ella, Home Assistant lo controla por la interfaz web: encendido, volumen, silencio, fuente y, desde 2013, modo de sonido, tono y Audyssey, con hasta 10 segundos de retraso. Los demás ajustes y las actualizaciones al instante necesitan la conexión de control.\n\nEl receptor permite una sola conexión de control a la vez. Causas habituales:\n\n- Otra integración o programa la ocupa, por ejemplo la integración oficial Denon AVR con telnet activado u otro sistema domótico.\n- La app Denon o Marantz AVR Remote mientras su pantalla del sintonizador está abierta.\n- Una regla de cortafuegos o VLAN bloquea el puerto 23.\n\nElimina la causa y vuelve a comprobar, o continúa: la integración se conecta sola en cuanto el puerto quede libre.",
@@ -1862,6 +1886,21 @@
         },
         "abort": {
           "move_not_possible": "El traslado no es posible ahora: una de las dos entradas no está cargada."
+        }
+      }
+    },
+    "move_heos_available": {
+      "title": "{title} también es un reproductor en {integration}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Tomar el reproductor HEOS",
+            "description": "El receptor aparece dos veces: aquí y como reproductor en {integration}. Si el receptor es el único dispositivo de {integration}, esa entrada se desactiva y su reproductor pasa aquí con su ID de entidad, nombre, área e historial. Si no, {integration} sigue activa para sus otros dispositivos HEOS y solo se desactiva el reproductor del receptor; las automatizaciones que usan su ID se muestran después con el ID que lo sustituye. El traslado se puede deshacer en las opciones. Para conservar ambos, ignore esta reparación."
+          }
+        },
+        "abort": {
+          "move_not_possible": "El traslado no es posible ahora: una de las dos entradas no está cargada.",
+          "heos_player_not_found": "No se encontró el reproductor HEOS del receptor: su conexión HEOS aún no está activa, o el reproductor está desactivado o ya no existe. Inténtelo de nuevo dentro de un minuto."
         }
       }
     },
