@@ -197,6 +197,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> 
         entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
         return True
     move.async_update_issue(hass, entry)
+    # Once the HEOS connection knows the receiver's player (a few seconds).
+    hass.async_create_background_task(
+        move.async_update_heos_issue(hass, entry), "denonavr_plus heos repair", eager_start=False
+    )
     pending = coordinator.markers.get(markers.CHECK_PENDING) or coordinator.markers.get(
         markers.TEST_PENDING
     )
@@ -250,7 +254,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: DenonAvrConfigEntry) ->
     await move.store(hass, entry.entry_id).async_remove()
     await markers.async_remove(hass, entry.entry_id)
     ma_setup.async_remove(hass, entry.entry_id)
-    for issue in (move.ISSUE_AVAILABLE, move.ISSUE_CHECK):
+    for issue in (move.ISSUE_AVAILABLE, move.ISSUE_HEOS, move.ISSUE_CHECK):
         ir.async_delete_issue(hass, DOMAIN, f"{issue}_{entry.entry_id}")
     ir.async_delete_issue(hass, DOMAIN, zone_sources.issue_id(entry.entry_id))
     ir.async_delete_issue(hass, DOMAIN, f"app_control_off_{entry.entry_id}")

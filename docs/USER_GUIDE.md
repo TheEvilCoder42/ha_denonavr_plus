@@ -531,7 +531,8 @@ that in one page; this section has the details.
 
 A receiver set up in the official **Denon AVR Network Receivers**
 integration or in **Denon AVR** (LaserGuruGuy) is offered for the move when
-you add it, found by its address, MAC or serial number:
+you add it, found by its address, MAC or serial number; a player of the
+receiver in **Denon HEOS** as well ([below](#from-denon-heos)):
 
 ![Taking over](images/guide/move-1-offer.png)
 
@@ -559,17 +560,40 @@ you add it, found by its address, MAC or serial number:
 Chose *Set up separately*, or added Denon AVR Plus earlier? While the other
 integration still runs the receiver, a repair offers the move.
 
-Afterwards a repair lists the automations and scripts that use something of
-the official integration that works differently here, each with what
-replaces it. Nothing in them is changed; adjust them, then confirm.
+### From Denon HEOS
 
-![The repairs after a move](images/guide/move-2-repairs.png)
+**Denon HEOS** (`heos`) is one entry for every HEOS device in the home, with
+a media player for the receiver among them. Denon AVR Plus shows what plays
+over HEOS on the receiver's own media player, so that player is offered for
+the move too, together with the official integration above or on its own.
+What happens depends on what else is in Denon HEOS, because the player of a
+running integration cannot change hands:
 
-![What to change](images/guide/move-3-check.png)
+- **The receiver is Denon HEOS's only device:** Denon HEOS is disabled, and
+  its player **moves here** with its entity ID, room, name and history and
+  becomes the main zone's player. With the official integration as well,
+  that one's media player keeps the main zone (it also carries zones,
+  inputs and sound modes) and the HEOS player stays behind.
+- **Denon HEOS has other devices too:** it **stays on** for them, and only
+  the receiver's HEOS player is **disabled**. Denon HEOS then reloads by
+  itself, and its other speakers drop out for a moment.
+
+Wherever the HEOS player stays behind, a repair lists the automations and
+scripts that use its ID, with the ID of the main zone's player that
+replaces it, and HEOS actions on it (the queue actions with their
+counterparts here). Groups with other HEOS speakers stay with Denon HEOS:
+to keep grouping the receiver there, enable its HEOS player again; both may
+run side by side, and the move is not offered again.
+
+The HEOS part runs once the receiver's HEOS connection knows its player, a
+few seconds after setup. Added Denon AVR Plus earlier, or HEOS was not up
+in time? While the receiver's HEOS player is on, a repair offers the move;
+ignore it to keep both. With the official integration still running the
+receiver, that move is offered first.
 
 To go back, **Configure → Undo the move**: the entities return to the old
-integration with their entity IDs, its entry is enabled again, and Denon
-AVR Plus is disabled.
+integrations with their entity IDs, a disabled HEOS player and the entries
+the move disabled are enabled again, and Denon AVR Plus is disabled.
 
 ![Undo the move](images/guide/move-5-undo.png)
 

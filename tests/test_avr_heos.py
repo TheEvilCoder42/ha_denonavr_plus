@@ -647,3 +647,11 @@ def test_the_log_leaves_out_payloads_account_and_urls() -> None:
         "< browse/play_stream fail eid=9&pid=202&url=…",
     ]
     assert "Private Title" not in str(client.log)
+
+
+def test_the_receivers_player_id_once_known() -> None:
+    """The official HEOS integration names the receiver's player by it (move.py)."""
+    client, _ = _client()
+    assert client.player_id is None
+    _feed(client, "player/get_players", payload=[SPEAKER, RECEIVER])
+    assert client.player_id == 202

@@ -2,18 +2,30 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
-from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.components.media_player import MediaPlayerEntity
+from homeassistant.config_entries import ConfigEntry, ConfigEntryDisabler, ConfigFlow
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    MockModule,
+    MockPlatform,
+    mock_config_flow,
+    mock_integration,
+    mock_platform,
+)
 
 from custom_components.denonavr_plus import move
 from custom_components.denonavr_plus.const import DOMAIN
@@ -426,6 +438,405 @@ async def test_a_zone_with_an_entity_there_stays_on_without_its_option(
     assert moved.disabled_devices == []
 
 
+# The receiver's player in the official HEOS integration ----------------------
+#
+# A stand-in for Home Assistant's `heos`, loaded as an integration: one entry
+# for every HEOS device, a media player per player with unique id = player id
+# on a device ("heos", player id). Loaded entities cannot change their
+# integration, and `heos` makes a player for every HEOS device at each start;
+# the tests run against both.
+
+PID = 1234567
+KITCHEN = 7654321
+_PID = "custom_components.denonavr_plus.avr.device.DenonAvrDevice.heos_player_id"
+
+
+class _HeosFlow(ConfigFlow, domain=move.HEOS):
+    """The stand-in `heos` needs a flow handler to set up an entry."""
+
+    VERSION = 1
+
+
+@pytest.fixture(autouse=True)
+def _heos_flow() -> Iterator[None]:
+    with mock_config_flow(move.HEOS, _HeosFlow):
+        yield
+
+
+class _HeosPlayer(MediaPlayerEntity):
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+    _attr_name = None
+
+    def __init__(self, pid: int, name: str) -> None:
+        self._attr_unique_id = str(pid)
+        self._attr_device_info = DeviceInfo(
+            identifiers={(move.HEOS, str(pid))}, name=name, serial_number=SERIAL if pid == PID else None
+        )
+
+
+def _mock_heos(hass: HomeAssistant, players: dict[int, str]) -> None:
+    async def setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+        await hass.config_entries.async_forward_entry_setups(entry, ["media_player"])
+        return True
+
+    async def unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+        return await hass.config_entries.async_unload_platforms(entry, ["media_player"])
+
+    async def setup_players(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
+        add([_HeosPlayer(pid, name) for pid, name in players.items()])
+
+    mock_integration(
+        hass, MockModule(move.HEOS, async_setup_entry=setup_entry, async_unload_entry=unload_entry)
+    )
+    mock_platform(hass, f"{move.HEOS}.media_player", MockPlatform(async_setup_entry=setup_players))
+    mock_platform(hass, f"{move.HEOS}.config_flow")
+
+
+async def _heos(hass: HomeAssistant, *, other_speaker: bool = True, area_id: str | None = None) -> MockConfigEntry:
+    """The HEOS entry running, with the receiver's player (and the kitchen speaker)."""
+    players = {PID: "Wohnzimmer"} | ({KITCHEN: "Küche"} if other_speaker else {})
+    _mock_heos(hass, players)
+    heos = MockConfigEntry(domain=move.HEOS, unique_id=move.HEOS, data={CONF_HOST: HOST}, title="HEOS System")
+    heos.add_to_hass(hass)
+    # Its entity id as the tests name it (next to the official one's).
+    er.async_get(hass).async_get_or_create(
+        "media_player", move.HEOS, str(PID), config_entry=heos, suggested_object_id="wohnzimmer_heos"
+    )
+    assert await hass.config_entries.async_setup(heos.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("media_player.wohnzimmer_heos") is not None
+    if area_id is not None:
+        device = move.heos_device(hass, heos, None, None, PID)
+        assert device is not None
+        dr.async_get(hass).async_update_device(device.id, area_id=area_id)
+    return heos
+
+
+def _with_pid(pid: int | None = PID) -> Any:
+    return patch(_PID, new=property(lambda self: pid))
+
+
+async def _move_heos(
+    hass: HomeAssistant, entry: MockConfigEntry, heos: MockConfigEntry, pid: int | None = PID
+) -> move.Moved | None:
+    with _with_pid(pid), patch.object(move, "HEOS_WAIT", 0):
+        moved = await move.async_move_heos(hass, entry, heos)
+    await hass.async_block_till_done()
+    return moved
+
+
+async def _restart_heos(hass: HomeAssistant, heos: MockConfigEntry) -> None:
+    """`heos` starts again: it adds a player for every HEOS device it knows."""
+    if heos.disabled_by is None:
+        await hass.config_entries.async_reload(heos.entry_id)
+        await hass.async_block_till_done()
+
+
+def _heos_players(hass: HomeAssistant, heos: MockConfigEntry) -> list[er.RegistryEntry]:
+    return [
+        item
+        for item in er.async_get(hass).entities.values()
+        if item.platform == move.HEOS and item.unique_id == str(PID)
+    ]
+
+
+async def test_the_receiver_heos_only_device_moves_to_the_main_zone(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """The receiver alone in HEOS: entry off, its player takes the main zone with id, room, name."""
+    room = ar.async_get(hass).async_create("Wohnzimmer")
+    heos = await _heos(hass, other_speaker=False, area_id=room.id)
+    ours = _ours(hass, loaded_entry)["media_player_main"]
+
+    moved = await _move_heos(hass, loaded_entry, heos)
+
+    registry = er.async_get(hass)
+    item = registry.async_get("media_player.wohnzimmer_heos")
+    assert item is not None
+    assert (item.platform, item.unique_id, item.disabled_by) == (DOMAIN, ours.unique_id, None)
+    assert registry.async_get(ours.entity_id) is None
+    main = _device_of(hass, loaded_entry, "media_player_main")
+    assert (main.area_id, main.name_by_user) == (room.id, "Wohnzimmer")
+    assert heos.disabled_by is ConfigEntryDisabler.USER
+    assert moved is not None and moved.entry_disabled is True
+    # Off, `heos` makes no second player.
+    await _restart_heos(hass, heos)
+    assert _heos_players(hass, heos) == []
+
+    await move.async_move_back(hass, loaded_entry)
+    await hass.async_block_till_done()
+    item = registry.async_get("media_player.wohnzimmer_heos")
+    assert item is not None and (item.platform, item.unique_id) == (move.HEOS, str(PID))
+    assert heos.disabled_by is None
+    assert [player.entity_id for player in _heos_players(hass, heos)] == ["media_player.wohnzimmer_heos"]
+
+
+async def test_with_other_heos_speakers_the_player_goes_off_and_heos_stays(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """A loaded player cannot change its integration: disabled, its uses listed."""
+    heos = await _heos(hass)
+    ours = _ours(hass, loaded_entry)["media_player_main"]
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "1",
+                    "alias": "Kitchen",
+                    "triggers": [{"trigger": "event", "event_type": "x"}],
+                    "actions": [
+                        {"action": "heos.get_queue", "target": {"entity_id": "media_player.kueche"}},
+                        {"action": "media_player.media_pause", "target": {"entity_id": "media_player.wohnzimmer_heos"}},
+                    ],
+                }
+            ]
+        },
+    )
+
+    moved = await _move_heos(hass, loaded_entry, heos)
+
+    registry = er.async_get(hass)
+    player = registry.async_get("media_player.wohnzimmer_heos")
+    assert player is not None and player.platform == move.HEOS
+    assert player.disabled_by is er.RegistryEntryDisabler.USER
+    # This integration's own player is untouched.
+    assert registry.async_get(ours.entity_id) is not None
+    assert heos.disabled_by is None
+    assert moved is not None
+    assert (moved.disabled_entities, moved.left_behind) == (["media_player.wohnzimmer_heos"], ["media_player.wohnzimmer_heos"])
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"move_check_{loaded_entry.entry_id}")
+    assert issue is not None and issue.translation_placeholders is not None
+    # The kitchen speaker's queue is not the receiver's.
+    assert issue.translation_placeholders["findings"].splitlines() == [
+        f"- automation.kitchen: media_player.wohnzimmer_heos → {ours.entity_id}",
+    ]
+    # Disabled, `heos` makes no second player when it starts again.
+    await _restart_heos(hass, heos)
+    assert [item.entity_id for item in _heos_players(hass, heos)] == ["media_player.wohnzimmer_heos"]
+
+    await move.async_move_back(hass, loaded_entry)
+    await hass.async_block_till_done()
+    assert registry.async_get("media_player.wohnzimmer_heos").disabled_by is None  # type: ignore[union-attr]
+
+
+async def test_next_to_the_official_player_the_heos_player_is_left_behind(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Both, receiver alone in HEOS: the official player keeps the main zone."""
+    official = _official(hass, options={"zone2": True})
+    heos = await _heos(hass, other_speaker=False)
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "1",
+                    "alias": "Queue",
+                    "triggers": [{"trigger": "state", "entity_id": "media_player.wohnzimmer_heos", "to": "playing"}],
+                    "conditions": [{"condition": "template", "value_template": "{{ state_attr('media_player.wohnzimmer', 'sound_mode_raw') }}"}],
+                    "actions": [
+                        {"action": "heos.get_queue", "target": {"entity_id": "media_player.wohnzimmer_heos"}},
+                        {"action": "media_player.join", "target": {"entity_id": "media_player.kueche"}, "data": {"group_members": ["media_player.wohnzimmer_heos"]}},
+                    ],
+                }
+            ]
+        },
+    )
+    await _move(hass, loaded_entry, official)
+
+    moved = await _move_heos(hass, loaded_entry, heos)
+
+    registry = er.async_get(hass)
+    player = registry.async_get("media_player.wohnzimmer_heos")
+    assert player is not None and player.platform == move.HEOS
+    assert heos.disabled_by is ConfigEntryDisabler.USER
+    assert moved is not None and moved.left_behind == ["media_player.wohnzimmer_heos"]
+    assert moved.disabled_entities == []
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, f"move_check_{loaded_entry.entry_id}")
+    assert issue is not None and issue.translation_placeholders is not None
+    # One repair for both moves: the official one's finding stays.
+    assert issue.translation_placeholders["title"] == "Wohnzimmer"
+    assert issue.translation_placeholders["findings"].splitlines() == [
+        "- automation.queue: media_player.wohnzimmer_heos → media_player.wohnzimmer",
+        "- automation.queue: media_player.wohnzimmer.attributes.sound_mode_raw → sensor.avc_x3700h_sound_mode",
+        "- automation.queue: heos.get_queue → denonavr_plus.get_queue",
+        "- automation.queue: media_player.wohnzimmer_heos → –",
+    ]
+
+
+async def test_a_heos_player_the_user_disabled_is_left_alone(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    heos = await _heos(hass, other_speaker=False)
+    registry = er.async_get(hass)
+    registry.async_update_entity("media_player.wohnzimmer_heos", disabled_by=er.RegistryEntryDisabler.USER)
+    ours = _ours(hass, loaded_entry)["media_player_main"]
+
+    assert await _move_heos(hass, loaded_entry, heos) is None
+
+    assert registry.async_get(ours.entity_id) is not None
+    assert heos.disabled_by is None
+
+
+async def test_without_the_heos_player_id_nothing_moves(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """No HEOS connection (or none yet): nothing changes; the repair offers it later."""
+    heos = await _heos(hass, other_speaker=False)
+    loaded_entry.runtime_data.markers.set(move.OPT_MOVE_PENDING, [heos.entry_id])
+
+    assert await _move_heos(hass, loaded_entry, heos, pid=None) is None
+
+    item = er.async_get(hass).async_get("media_player.wohnzimmer_heos")
+    assert item is not None and item.platform == move.HEOS and item.disabled_by is None
+    assert heos.disabled_by is None
+    assert await move.async_moved(hass, loaded_entry.entry_id) == []
+    assert not loaded_entry.runtime_data.markers.get(move.OPT_MOVE_PENDING)
+
+
+async def test_the_heos_player_id_is_waited_for(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
+    """The HEOS connection learns it a moment after the start."""
+    heos = await _heos(hass)
+    answers = iter([None, None, PID])
+    with (
+        patch(_PID, new=property(lambda self: next(answers, PID))),
+        patch.object(move, "HEOS_WAIT", 5),
+        patch.object(move.asyncio, "sleep", AsyncMock()),
+    ):
+        moved = await move.async_move_heos(hass, loaded_entry, heos)
+    assert moved is not None
+
+
+async def test_with_heos_off_here_the_heos_part_is_left_out(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    heos = await _heos(hass)
+    with patch.object(type(loaded_entry.runtime_data.device), "heos_enabled", new=property(lambda self: False)):
+        assert await _move_heos(hass, loaded_entry, heos) is None
+    assert er.async_get(hass).async_get("media_player.wohnzimmer_heos").disabled_by is None  # type: ignore[union-attr]
+
+
+async def test_the_heos_player_is_taken_over_once(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    heos = await _heos(hass)
+    first = await _move_heos(hass, loaded_entry, heos)
+    assert first is not None
+    assert await _move_heos(hass, loaded_entry, heos) is None
+    assert await move.async_moved(hass, loaded_entry.entry_id) == [first.as_dict()]
+
+
+async def test_the_receiver_in_heos_is_found_by_player_id_serial_or_one_name(
+    hass: HomeAssistant,
+) -> None:
+    heos = await _heos(hass)
+    assert move.heos_entry(hass) is heos
+    by_pid = move.heos_device(hass, heos, None, None, PID)
+    assert by_pid is not None and by_pid.name == "Wohnzimmer"
+    # The player id decides once known; no guessing by name then.
+    assert move.heos_device(hass, heos, SERIAL, "Wohnzimmer", 1) is None
+    assert move.heos_device(hass, heos, None, "wohnzimmer") == by_pid
+    assert move.heos_device(hass, heos, "other", "Bad") is None
+    # Two devices of that name: none.
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=heos.entry_id, identifiers={(move.HEOS, "1")}, name="Wohnzimmer"
+    )
+    assert move.heos_device(hass, heos, None, "Wohnzimmer") is None
+    await hass.config_entries.async_set_disabled_by(heos.entry_id, ConfigEntryDisabler.USER)
+    assert move.heos_entry(hass) is None
+
+
+@pytest.mark.assumed(
+    "that the receiver's serial number in its UPnP description is the HEOS player's serial "
+    "in the HEOS integration; settled by a receiver whose HEOS player reports a serial"
+)
+async def test_the_receiver_in_heos_is_found_by_its_serial(hass: HomeAssistant) -> None:
+    heos = await _heos(hass)
+    by_pid = move.heos_device(hass, heos, None, None, PID)
+    assert move.heos_device(hass, heos, SERIAL.upper(), None) == by_pid
+
+
+async def test_the_pending_heos_part_runs_after_the_receivers_own_integration(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Chosen at setup with both: the official player keeps the main zone."""
+    official = _official(hass, options={"zone2": True})
+    heos = await _heos(hass, other_speaker=False)
+    loaded_entry.runtime_data.markers.set(move.OPT_MOVE_PENDING, [heos.entry_id, official.entry_id])
+
+    with _with_pid(), patch.object(move, "HEOS_WAIT", 0):
+        await move.async_run_pending(hass, loaded_entry)
+        await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    assert registry.async_get("media_player.wohnzimmer").platform == DOMAIN  # type: ignore[union-attr]
+    assert registry.async_get("media_player.wohnzimmer_heos").platform == move.HEOS  # type: ignore[union-attr]
+
+
+async def test_the_official_move_after_the_heos_one_keeps_the_heos_player(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """HEOS moved first (both repairs open): the official player is left behind, not the HEOS one."""
+    heos = await _heos(hass, other_speaker=False)
+    await _move_heos(hass, loaded_entry, heos)
+    official = _official(hass, options={"zone2": True})
+
+    moved = await _move(hass, loaded_entry, official)
+
+    registry = er.async_get(hass)
+    item = registry.async_get("media_player.wohnzimmer_heos")
+    assert item is not None and item.platform == DOMAIN
+    assert moved.left_behind == ["media_player.wohnzimmer"]
+
+
+async def _heos_issue(hass: HomeAssistant, entry: MockConfigEntry, pid: int | None = PID) -> ir.IssueEntry | None:
+    with _with_pid(pid), patch.object(move, "HEOS_ISSUE_WAIT", 0):
+        await move.async_update_heos_issue(hass, entry)
+    return ir.async_get(hass).async_get_issue(DOMAIN, f"move_heos_available_{entry.entry_id}")
+
+
+async def test_the_heos_player_on_next_to_this_integration_is_a_repair(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Not a conflict: the receiver shows twice. Gone once moved, and not back."""
+    heos = await _heos(hass)
+    issue = await _heos_issue(hass, loaded_entry)
+    assert issue is not None
+    assert issue.data == {"entry_id": loaded_entry.entry_id, "old_entry_id": heos.entry_id}
+    assert issue.translation_placeholders == {"title": loaded_entry.title, "integration": "Denon HEOS"}
+    # Only by the player id.
+    assert await _heos_issue(hass, loaded_entry, pid=None) is None
+
+    await _move_heos(hass, loaded_entry, heos)
+    # The user enables it again, to group it: no repair any more.
+    er.async_get(hass).async_update_entity("media_player.wohnzimmer_heos", disabled_by=None)
+    assert await _heos_issue(hass, loaded_entry) is None
+
+
+async def test_no_heos_repair_while_the_receivers_own_integration_runs(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """That move comes first: it decides what becomes of the HEOS player."""
+    _official(hass)
+    await _heos(hass)
+    assert await _heos_issue(hass, loaded_entry) is None
+
+
+async def test_with_heos_off_here_the_player_id_is_not_waited_for(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """HEOS off in the options: no player id will come; the repair check does not wait a minute."""
+    sleep = AsyncMock()
+    with (
+        patch.object(type(loaded_entry.runtime_data.device), "heos_enabled", new=property(lambda self: False)),
+        patch.object(move.asyncio, "sleep", sleep),
+    ):
+        assert await move._async_heos_pid(hass, loaded_entry.entry_id, 60) is None
+    sleep.assert_not_awaited()
 async def test_a_zone_player_keeps_the_room_of_the_old_device(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

@@ -108,6 +108,8 @@ class DenonAvrConfigFlow(ConfigFlow, domain=DOMAIN):
         self._described = False
         #: The other integrations' entries for this receiver, and whether to take them over.
         self._old: list[ConfigEntry] = []
+        #: The official HEOS integration's entry, when it has this receiver.
+        self._heos: ConfigEntry | None = None
         self._move: list[str] = []
         #: The user chose to go on although the control connection is not answered.
         self._without_telnet = False
@@ -213,8 +215,17 @@ class DenonAvrConfigFlow(ConfigFlow, domain=DOMAIN):
 
         self._new_entry = (title, data)
         self._old = move.old_entries(self.hass, data.get(CONF_HOST), self._mac, self._serial)
+        heos = move.heos_entry(self.hass)
+        found = move.heos_device(self.hass, heos, self._serial, title) if heos is not None else None
+        player = move.heos_player(self.hass, found) if found is not None else None
+        if player is not None and player.disabled_by is None:
+            self._heos = heos
+        if self._old and self._heos:
+            return await self.async_step_move_offer_both()
         if self._old:
             return await self.async_step_move_offer()
+        if self._heos:
+            return await self.async_step_move_offer_heos()
         return await self._async_finish()
 
     async def async_step_move_offer(
@@ -233,14 +244,49 @@ class DenonAvrConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
+    async def async_step_move_offer_both(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """In the receiver's own integration and in HEOS: replace both?"""
+
+        old = self._old[0]
+        return self.async_show_menu(
+            step_id="move_offer_both",
+            menu_options=["move_yes", "move_no"],
+            description_placeholders={
+                "model": self._new_entry[0],
+                "title": old.title,
+                "integration": move.NAMES[old.domain],
+                "heos": move.NAMES[move.HEOS],
+            },
+        )
+
+    async def async_step_move_offer_heos(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """In the official HEOS integration: take the receiver's player over?"""
+
+        return self.async_show_menu(
+            step_id="move_offer_heos",
+            menu_options=["move_yes", "move_no"],
+            description_placeholders={"model": self._new_entry[0], "heos": move.NAMES[move.HEOS]},
+        )
+
     async def async_step_move_yes(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Take the other entry over: disable it now, hand its entities over at setup."""
+        """Take the other entries over: disable them now, hand the entities over at setup.
+
+        Not the HEOS entry: it serves other HEOS devices too, and does not
+        hold the control connection; its part runs at setup, once the HEOS
+        connection knows the receiver's player.
+        """
 
         for old in self._old:
             await move.async_disable(self.hass, old)
         self._move = [old.entry_id for old in self._old]
+        if self._heos is not None:
+            self._move.append(self._heos.entry_id)
         return await self._async_finish()
 
     async def async_step_move_no(
@@ -256,7 +302,7 @@ class DenonAvrConfigFlow(ConfigFlow, domain=DOMAIN):
         """
 
         title, data = self._new_entry
-        if not self._move and not self._without_telnet and not await async_answers(
+        if not (self._old and self._move) and not self._without_telnet and not await async_answers(
             data[CONF_HOST]
         ):
             return self.async_show_menu(

@@ -102,6 +102,8 @@ class FakeHeos:
         self.calls: list[tuple[str, Any]] = []
         # A HEOS receiver whose HEOS link is up; tests of a missing link set False.
         self.connected = True
+        # The receiver's HEOS player id; tests of the move from Denon HEOS set it.
+        self.player_id: int | None = None
         self.command_results: dict[str, dict[str, str]] = {}
         self.favorites: list[str] = []
         self.update: bool | None = None

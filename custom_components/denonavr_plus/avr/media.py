@@ -168,6 +168,12 @@ class MediaMixin(DeviceBase):
         return self._heos
 
     @property
+    def heos_player_id(self) -> int | None:
+        """The receiver's HEOS player id, once the HEOS connection knows it."""
+
+        return self._heos.player_id if self.heos_enabled else None
+
+    @property
     def heos_connected(self) -> bool:
         """Whether the HEOS connection is up and knows the receiver's player."""
 

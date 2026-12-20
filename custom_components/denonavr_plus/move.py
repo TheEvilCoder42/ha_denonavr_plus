@@ -1,4 +1,4 @@
-"""Moving a receiver over from another Denon integration, and back.
+"""Moving a receiver over from other Denon integrations, and back.
 
 From the official Denon AVR Network Receivers integration (`denonavr`) or
 from Denon AVR (`denon_avr`, LaserGuruGuy), whose entry for the same
@@ -22,6 +22,17 @@ receiver is found by its address, MAC or serial number:
 5. What automations and scripts use that is not here any more is listed in
    a repair (move_check.py).
 
+From the official Denon HEOS integration (`heos`, one entry for every HEOS
+device in the home), the receiver's HEOS player: its unique id is the
+receiver's HEOS player id, which the HEOS connection here learns after the
+start. It is handed over to the main zone's media player when nothing else
+took that over; when the official `denonavr` player did, the HEOS player is
+disabled instead (an entity has one id), and the automations using its id
+are listed with the id that replaces it. The `heos` entry is disabled only
+when the receiver is its only device; otherwise it stays for the other HEOS
+devices. HEOS takes several connections, so `heos` and this integration do
+not disturb each other: this is tidying up, not a must.
+
 Everything handed over is kept in .storage, so the move can be undone from
 the options: this entry is disabled, the entities go back, the old entry is
 enabled again.
@@ -29,6 +40,7 @@ enabled again.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -57,9 +69,12 @@ _LOGGER = logging.getLogger(__name__)
 
 OFFICIAL = "denonavr"
 LASERGURUGUY = "denon_avr"
+HEOS = "heos"
 OLD_DOMAINS = (OFFICIAL, LASERGURUGUY)
 #: How the old integrations are called (product names, the same in every language).
-NAMES = {OFFICIAL: "Denon AVR Network Receivers", LASERGURUGUY: "Denon AVR"}
+NAMES = {OFFICIAL: "Denon AVR Network Receivers", LASERGURUGUY: "Denon AVR", HEOS: "Denon HEOS"}
+#: How long the pending HEOS part waits for the HEOS connection's player id.
+HEOS_WAIT = 30.0
 
 #: Entry option: the old entries to take over at the next setup (chosen when
 #: the receiver was added; the old entries are disabled already).
@@ -67,6 +82,7 @@ OPT_MOVE_PENDING = markers.MOVE_PENDING
 #: Entries whose pending move runs now (async_run_pending).
 _RUNNING: set[str] = set()
 ISSUE_AVAILABLE = "move_available"
+ISSUE_HEOS = "move_heos_available"
 ISSUE_CHECK = "move_check"
 
 #: The official integration's zones and the keys of the media players here.
@@ -95,6 +111,12 @@ class Moved:
     official_scale: bool = False
     #: Zone devices disabled because the zone was off in `denonavr`.
     disabled_devices: list[str] = field(default_factory=list)
+    #: Entities the move disabled (a HEOS player); enabled again on undo.
+    disabled_entities: list[str] = field(default_factory=list)
+    #: Entities not handed over, whose id the main zone's media player replaces.
+    left_behind: list[str] = field(default_factory=list)
+    #: The old entry was disabled by the move (`heos`: the receiver its only device).
+    entry_disabled: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -104,7 +126,24 @@ class Moved:
             "entities": self.entities,
             "official_scale": self.official_scale,
             "disabled_devices": self.disabled_devices,
+            "disabled_entities": self.disabled_entities,
+            "left_behind": self.left_behind,
+            "entry_disabled": self.entry_disabled,
         }
+
+    @classmethod
+    def from_dict(cls, record: dict[str, Any]) -> Moved:
+        return cls(
+            domain=record["domain"],
+            entry_id=record["entry_id"],
+            title=record["title"],
+            entities=list(record["entities"]),
+            official_scale=bool(record.get("official_scale")),
+            disabled_devices=list(record.get("disabled_devices", [])),
+            disabled_entities=list(record.get("disabled_entities", [])),
+            left_behind=list(record.get("left_behind", [])),
+            entry_disabled=bool(record.get("entry_disabled", True)),
+        )
 
 
 # Finding the old entries -----------------------------------------------------
@@ -208,7 +247,14 @@ async def async_move(
     devices = dr.async_get(hass)
     # Before the entities leave the old entry: they tell its zones.
     zones_off = _zones_off_there(hass, old, ours) if old.domain == OFFICIAL else []
+    kept = await store(hass, entry.entry_id).async_load() or {}
+    from_heos = _heos_handed(kept)
     for item, counterpart in pairs(hass, entry, old):
+        if counterpart.entity_id in from_heos:
+            # The HEOS player has the main zone already (moved before):
+            # it keeps it, and this one's id is replaced by it.
+            moved.left_behind.append(item.entity_id)
+            continue
         if main is not None and counterpart.unique_id == main.unique_id:
             # The receiver's device: from the old device of the main zone's player.
             _carry_device(hass, item.device_id, main.device_id)
@@ -238,41 +284,210 @@ async def async_move(
             new_unique_id=_changed(item.unique_id, counterpart.unique_id),
             new_device_id=None,
         )
-    kept = await store(hass, entry.entry_id).async_load() or {}
     earlier = [item for item in kept.get("moves", []) if item["entry_id"] == old.entry_id]
-    if not moved.entities and earlier and earlier[0].get("entities"):
+    if not moved.entities and not moved.left_behind and earlier and earlier[0].get("entities"):
         # Taken over already (a second run for the same entry): the record
         # of the first is what moving back needs.
         _LOGGER.debug("Entities of %s were taken over already", old.title)
-        record = earlier[0]
-        return Moved(
-            record["domain"],
-            record["entry_id"],
-            record["title"],
-            list(record["entities"]),
-            bool(record.get("official_scale")),
-            list(record.get("disabled_devices", [])),
-        )
+        _done_pending(entry, old.entry_id)
+        return Moved.from_dict(earlier[0])
     for device_id in zones_off:
         devices.async_update_device(device_id, disabled_by=dr.DeviceEntryDisabler.USER)
     moved.disabled_devices = zones_off
-    if (coordinator := getattr(entry, "runtime_data", None)) is not None:
-        pending = [item for item in coordinator.markers.get(OPT_MOVE_PENDING, []) if item != old.entry_id]
-        if pending:
-            coordinator.markers.set(OPT_MOVE_PENDING, pending)
-        else:
-            coordinator.markers.remove(OPT_MOVE_PENDING)
+    _done_pending(entry, old.entry_id)
     if old.domain == OFFICIAL and not entry.options.get(OPT_OFFICIAL_SCALE):
         markers.update_options(hass, entry, changes={OPT_OFFICIAL_SCALE: True})
         moved.official_scale = True
-    moves = [item for item in kept.get("moves", []) if item["entry_id"] != old.entry_id]
-    await store(hass, entry.entry_id).async_save({"moves": [*moves, moved.as_dict()]})
+    await _async_keep(hass, entry, moved, kept)
     _LOGGER.info(
         "Took over %s entities from %s (%s)", len(moved.entities), old.title, old.domain
     )
-    if old.domain == OFFICIAL:
-        async_check(hass, entry, moved)
+    if old.domain == OFFICIAL or moved.left_behind:
+        await async_check_all(hass, entry)
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_AVAILABLE}_{entry.entry_id}")
+    if reload:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+    return moved
+
+
+def _done_pending(entry: DenonAvrConfigEntry, old_entry_id: str) -> None:
+    if (coordinator := getattr(entry, "runtime_data", None)) is None:
+        return
+    pending = [item for item in coordinator.markers.get(OPT_MOVE_PENDING, []) if item != old_entry_id]
+    if pending:
+        coordinator.markers.set(OPT_MOVE_PENDING, pending)
+    else:
+        coordinator.markers.remove(OPT_MOVE_PENDING)
+
+
+async def _async_keep(
+    hass: HomeAssistant, entry: DenonAvrConfigEntry, moved: Moved, kept: dict[str, Any]
+) -> None:
+    moves = [item for item in kept.get("moves", []) if item["entry_id"] != moved.entry_id]
+    await store(hass, entry.entry_id).async_save({"moves": [*moves, moved.as_dict()]})
+
+
+# The HEOS player -------------------------------------------------------------
+
+
+def heos_entry(hass: HomeAssistant) -> ConfigEntry | None:
+    """The official HEOS integration's entry (one for all HEOS devices), if on."""
+
+    return next(
+        (item for item in hass.config_entries.async_entries(HEOS) if item.disabled_by is None),
+        None,
+    )
+
+
+def heos_device(
+    hass: HomeAssistant, heos: ConfigEntry, serial: str | None, name: str | None, pid: int | None = None
+) -> dr.DeviceEntry | None:
+    """The receiver's device in `heos`: by its player id, else serial number or name.
+
+    The player id is certain; serial number (some models) and name are what
+    the setup knows before the HEOS connection runs, good for an offer only.
+    """
+
+    devices = dr.async_get(hass)
+    found = dr.async_entries_for_config_entry(devices, heos.entry_id)
+    if pid is not None:
+        return next((device for device in found if (HEOS, str(pid)) in device.identifiers), None)
+    for device in found:
+        if serial and (device.serial_number or "").casefold() == serial.casefold():
+            return device
+    named = [
+        device
+        for device in found
+        if name
+        and name.casefold() in {(device.name or "").casefold(), (device.name_by_user or "").casefold()}
+    ]
+    return named[0] if len(named) == 1 else None
+
+
+def heos_player(hass: HomeAssistant, device: dr.DeviceEntry) -> er.RegistryEntry | None:
+    """The `heos` media player on the receiver's device."""
+
+    return next(
+        (
+            item
+            for item in er.async_entries_for_device(er.async_get(hass), device.id, include_disabled_entities=True)
+            if item.domain == "media_player" and item.platform == HEOS
+        ),
+        None,
+    )
+
+
+def heos_only_this_receiver(hass: HomeAssistant, heos: ConfigEntry, device: dr.DeviceEntry) -> bool:
+    """The receiver is the only device of the `heos` entry: the entry can go."""
+
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), heos.entry_id)
+    return all(item.id == device.id for item in devices)
+
+
+async def _async_heos_pid(hass: HomeAssistant, entry_id: str, wait: float) -> int | None:
+    """The receiver's HEOS player id, waiting a while for the HEOS connection.
+
+    Read anew each time: a reload meanwhile makes a new device.
+    """
+
+    loop = asyncio.get_running_loop()
+    end = loop.time() + wait
+    while True:
+        entry = hass.config_entries.async_get_entry(entry_id)
+        coordinator = getattr(entry, "runtime_data", None)
+        if coordinator is None or not coordinator.device.heos_enabled:
+            return None
+        pid: int | None = coordinator.device.heos_player_id
+        if pid is not None or loop.time() >= end:
+            return pid
+        await asyncio.sleep(0.5)
+
+
+def _heos_handed(kept: dict[str, Any]) -> set[str]:
+    """The entities a HEOS move handed over to this integration."""
+
+    return {
+        item["entity_id"]
+        for record in kept.get("moves", [])
+        if record["domain"] == HEOS
+        for item in record.get("entities", [])
+    }
+
+
+async def async_move_heos(
+    hass: HomeAssistant, entry: DenonAvrConfigEntry, heos: ConfigEntry, *, reload: bool = True
+) -> Moved | None:
+    """Take the receiver's HEOS player over; None when there is nothing to take.
+
+    A loaded entity cannot change its integration, and `heos` makes a new
+    player for every HEOS device it finds whose entity is not in the
+    registry. So the player is handed over to the main zone's media player
+    only when the receiver is the `heos` entry's only device: the entry is
+    disabled first, which unloads it. With other HEOS devices `heos` stays
+    on and the player is disabled; so it is too when the official
+    `denonavr` media player has the main zone already. The automations
+    using a player left behind are listed with the id that replaces it.
+    """
+
+    registry = er.async_get(hass)
+    kept = await store(hass, entry.entry_id).async_load() or {}
+    if any(item["entry_id"] == heos.entry_id for item in kept.get("moves", [])):
+        _done_pending(entry, heos.entry_id)
+        return None
+    if not entry.runtime_data.device.heos_enabled:
+        # HEOS is off here: nothing to take its place.
+        _done_pending(entry, heos.entry_id)
+        return None
+    pid = await _async_heos_pid(hass, entry.entry_id, HEOS_WAIT)
+    _done_pending(entry, heos.entry_id)
+    if pid is None:
+        # Not up in time: the repair offers it once the player id is known.
+        _LOGGER.info("The HEOS player of %s is not known yet; a repair offers the move", entry.title)
+        return None
+    found = heos_device(hass, heos, None, None, pid)
+    player = heos_player(hass, found) if found is not None else None
+    if found is None or player is None or player.disabled_by is not None:
+        _LOGGER.info("No HEOS player of %s on in %s", entry.title, heos.title)
+        return None
+    ours = {_key(item.unique_id): item for item in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    main = ours.get(_OFFICIAL_ZONES["Main"])
+    moved = Moved(HEOS, heos.entry_id, found.name_by_user or found.name or heos.title, entry_disabled=False)
+    if main is not None:
+        _carry_device(hass, found.id, main.device_id)
+    taken = main is not None and main.entity_id in {
+        item["entity_id"] for record in kept.get("moves", []) for item in record.get("entities", [])
+    }
+    if heos_only_this_receiver(hass, heos, found):
+        await async_disable(hass, heos)
+        moved.entry_disabled = True
+    if moved.entry_disabled and main is not None and not taken:
+        moved.entities.append(
+            {
+                "entity_id": player.entity_id,
+                "platform": player.platform,
+                "unique_id": player.unique_id,
+                "device_id": player.device_id,
+                "our_unique_id": main.unique_id,
+            }
+        )
+        registry.async_remove(main.entity_id)
+        registry.async_update_entity_platform(
+            player.entity_id,
+            DOMAIN,
+            new_config_entry_id=entry.entry_id,
+            new_unique_id=main.unique_id,
+            new_device_id=None,
+        )
+    else:
+        moved.left_behind.append(player.entity_id)
+        if not moved.entry_disabled:
+            # `heos` reloads by itself to drop it (its other speakers blink).
+            registry.async_update_entity(player.entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+            moved.disabled_entities.append(player.entity_id)
+    await _async_keep(hass, entry, moved, kept)
+    _LOGGER.info("Took the HEOS player %s of %s over", player.entity_id, entry.title)
+    ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_HEOS}_{entry.entry_id}")
+    await async_check_all(hass, entry)
     if reload:
         hass.config_entries.async_schedule_reload(entry.entry_id)
     return moved
@@ -342,9 +557,14 @@ async def async_run_pending(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> 
         return
     _RUNNING.add(entry.entry_id)
     try:
-        for entry_id in list(entry.runtime_data.markers.get(OPT_MOVE_PENDING, [])):
-            old = hass.config_entries.async_get_entry(entry_id)
-            if old is not None:
+        pending = list(entry.runtime_data.markers.get(OPT_MOVE_PENDING, []))
+        olds = [hass.config_entries.async_get_entry(entry_id) for entry_id in pending]
+        # The receiver's own integrations first: whether the HEOS player is
+        # handed over or disabled depends on them.
+        for old in sorted((item for item in olds if item is not None), key=lambda item: item.domain == HEOS):
+            if old.domain == HEOS:
+                await async_move_heos(hass, entry, old, reload=False)
+            else:
                 await async_move(hass, entry, old, reload=False)
         # The entry's markers as they are now: a reload meanwhile made new ones.
         if entry.state is ConfigEntryState.LOADED:
@@ -391,7 +611,12 @@ async def async_move_back(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> No
                 new_unique_id=_changed(current.unique_id, item["unique_id"]),
                 new_device_id=device_id,
             )
-        await hass.config_entries.async_set_disabled_by(old.entry_id, None)
+        for entity_id in move.get("disabled_entities", []):
+            current = registry.async_get(entity_id)
+            if current is not None and current.disabled_by is er.RegistryEntryDisabler.USER:
+                registry.async_update_entity(entity_id, disabled_by=None)
+        if move.get("entry_disabled", True):
+            await hass.config_entries.async_set_disabled_by(old.entry_id, None)
     if any(move.get("official_scale") for move in moves):
         markers.update_options(hass, entry, remove=(OPT_OFFICIAL_SCALE,))
     await store(hass, entry.entry_id).async_remove()
@@ -424,10 +649,59 @@ def async_update_issue(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> None:
     )
 
 
-def async_check(hass: HomeAssistant, entry: DenonAvrConfigEntry, moved: Moved) -> list[Finding]:
-    """List what automations and scripts use that is not here; a repair if any."""
+#: How long the check for the HEOS repair waits for the HEOS player id.
+HEOS_ISSUE_WAIT = 60.0
 
-    found = findings(_configurations(hass), _replacements(hass, entry, moved))
+
+async def async_update_heos_issue(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> None:
+    """Offer the HEOS part while the receiver's own player in `heos` is on.
+
+    Found by the player id only, once the HEOS connection knows it. Not a
+    conflict (HEOS takes several connections): the receiver shows twice.
+    Not offered once a HEOS move was done (its player may be enabled again
+    on purpose), nor while the receiver's own integration still runs (that
+    move comes first, it decides what becomes of the HEOS player).
+    """
+
+    issue_id = f"{ISSUE_HEOS}_{entry.entry_id}"
+    heos = heos_entry(hass)
+    pid = await _async_heos_pid(hass, entry.entry_id, HEOS_ISSUE_WAIT) if heos is not None else None
+    found = heos_device(hass, heos, None, None, pid) if heos is not None and pid is not None else None
+    player = heos_player(hass, found) if found is not None else None
+    kept = await store(hass, entry.entry_id).async_load() or {}
+    moved = any(record["domain"] == HEOS for record in kept.get("moves", []))
+    if (
+        heos is None
+        or player is None
+        or player.disabled_by is not None
+        or moved
+        or entry.state is not ConfigEntryState.LOADED
+        or running_old_entries(hass, entry)
+    ):
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_HEOS,
+        translation_placeholders={"title": entry.title, "integration": NAMES[HEOS]},
+        data={"entry_id": entry.entry_id, "old_entry_id": heos.entry_id},
+    )
+
+
+async def async_check_all(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> list[Finding]:
+    """List what automations and scripts use that is not here; a repair if any.
+
+    Over every move kept: the move from `denonavr` and the HEOS one each
+    leave something behind, and one repair lists both.
+    """
+
+    kept = await store(hass, entry.entry_id).async_load() or {}
+    moves = [Moved.from_dict(record) for record in kept.get("moves", [])]
+    found = findings(_configurations(hass), _replacements(hass, entry, moves))
     issue_id = f"{ISSUE_CHECK}_{entry.entry_id}"
     if not found:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
@@ -440,7 +714,7 @@ def async_check(hass: HomeAssistant, entry: DenonAvrConfigEntry, moved: Moved) -
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_CHECK,
         translation_placeholders={
-            "title": moved.title,
+            "title": ", ".join(dict.fromkeys(item.title for item in moves)),
             "findings": "\n".join(f"- {finding.line()}" for finding in found),
         },
         data={"entry_id": entry.entry_id},
@@ -461,15 +735,17 @@ def _configurations(hass: HomeAssistant) -> list[tuple[str, Any]]:
     return configs
 
 
-def _replacements(hass: HomeAssistant, entry: DenonAvrConfigEntry, moved: Moved) -> Replacements:
+def _replacements(hass: HomeAssistant, entry: DenonAvrConfigEntry, moves: list[Moved]) -> Replacements:
     registry = er.async_get(hass)
     ours = {
         _key(item.unique_id): item.entity_id
         for item in er.async_entries_for_config_entry(registry, entry.entry_id)
     }
     main = entry.runtime_data.device.discovery
+    main_id = ours.get(_OFFICIAL_ZONES["Main"])
     return Replacements(
-        moved=frozenset(item["entity_id"] for item in moved.entities),
+        moved=frozenset(item["entity_id"] for moved in moves for item in moved.entities),
+        renamed={entity_id: main_id for moved in moves for entity_id in moved.left_behind if main_id},
         sound_mode_sensor=ours.get(_SOUND_MODE_SENSOR),
         dynamic_eq_switch=ours.get(_DYNAMIC_EQ_SWITCH),
         sound_mode_group_select=ours.get(_SOUND_MODE_GROUP),

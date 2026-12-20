@@ -28,6 +28,7 @@ MANIFEST_VERSION = json.loads(
     (Path(__file__).parents[1] / "custom_components/denonavr_plus/manifest.json").read_text()
 )["version"]
 from .common import report_notification
+from .test_move import _heos_flow  # noqa: F401 (the stand-in HEOS needs its flow)
 
 
 def _issue(hass: HomeAssistant, entry: MockConfigEntry, kind: str) -> ir.IssueEntry | None:
@@ -154,6 +155,47 @@ async def test_the_repair_takes_the_other_integration_over(
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
+async def test_the_repair_takes_the_heos_player_over(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    from .test_move import PID, _heos, _heos_issue, _with_pid
+
+    assert await async_setup_component(hass, "repairs", {})
+    manager = repairs_flow_manager(hass)
+    assert manager is not None
+    _ask_for_the_check(loaded_entry)
+    heos = await _heos(hass)
+    assert await _heos_issue(hass, loaded_entry) is not None
+    issue_id = f"move_heos_available_{loaded_entry.entry_id}"
+    result = await manager.async_init(DOMAIN, data={"issue_id": issue_id})
+    assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "confirm")
+    with _with_pid(PID), patch.object(move, "HEOS_WAIT", 0):
+        result = await manager.async_configure(result["flow_id"], {})
+        await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert [item["domain"] for item in await move.async_moved(hass, loaded_entry.entry_id)] == [move.HEOS]
+    assert heos.disabled_by is None
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_the_heos_repair_with_nothing_to_take_says_so(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """The player went (or HEOS is not up): the repair is not marked as fixed."""
+    from .test_move import _heos, _heos_issue, _with_pid
+
+    assert await async_setup_component(hass, "repairs", {})
+    manager = repairs_flow_manager(hass)
+    assert manager is not None
+    _ask_for_the_check(loaded_entry)
+    await _heos(hass)
+    assert await _heos_issue(hass, loaded_entry) is not None
+    result = await manager.async_init(DOMAIN, data={"issue_id": f"move_heos_available_{loaded_entry.entry_id}"})
+    with _with_pid(None), patch.object(move, "HEOS_WAIT", 0):
+        result = await manager.async_configure(result["flow_id"], {})
+    assert (result["type"], result["reason"]) == (FlowResultType.ABORT, "heos_player_not_found")
+
+
 async def test_the_move_repair_without_both_entries(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:
@@ -217,7 +259,7 @@ async def test_every_fixable_repair_has_its_flow() -> None:
         # The translation key named after each is_fixable=True, as a constant.
         for name in re.findall(r"is_fixable=True,.*?translation_key=([\w.]+)", text, re.S):
             keys.add((path.stem, name))
-    assert len(keys) == len(repairs.FIX_FLOWS) == 6
+    assert len(keys) == len(repairs.FIX_FLOWS) == 7
 
 
 async def test_a_repair_without_a_flow_is_an_error(hass: HomeAssistant) -> None:

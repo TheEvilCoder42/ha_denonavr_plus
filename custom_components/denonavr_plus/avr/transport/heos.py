@@ -177,6 +177,12 @@ class HeosClient:
 
         return self._writer is not None and self._pid is not None
 
+    @property
+    def player_id(self) -> int | None:
+        """The receiver's own HEOS player id, once known (also the official HEOS integration's unique id)."""
+
+        return self._pid
+
     async def async_start(self) -> None:
         """Start the background connection manager."""
 

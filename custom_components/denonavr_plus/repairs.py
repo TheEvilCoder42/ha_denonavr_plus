@@ -50,7 +50,11 @@ class MoveRepairFlow(ConfirmRepairFlow):
         old = self.hass.config_entries.async_get_entry(self._old_entry_id)
         if entry is None or old is None or entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="move_not_possible")
-        await move.async_move(self.hass, entry, old)
+        if old.domain == move.HEOS:
+            if await move.async_move_heos(self.hass, entry, old) is None:
+                return self.async_abort(reason="heos_player_not_found")
+        else:
+            await move.async_move(self.hass, entry, old)
         return self.async_create_entry(data={})
 
 
@@ -61,6 +65,7 @@ FIX_FLOWS: dict[str, Callable[[dict[str, Any]], RepairsFlow]] = {
     move.ISSUE_AVAILABLE: lambda data: MoveRepairFlow(
         str(data["entry_id"]), str(data["old_entry_id"])
     ),
+    move.ISSUE_HEOS: lambda data: MoveRepairFlow(str(data["entry_id"]), str(data["old_entry_id"])),
     move.ISSUE_CHECK: lambda data: ConfirmRepairFlow(),
     linked_players.ISSUE: lambda data: linked_players.LinkedPlayerRepairFlow(
         str(data["entry_id"])

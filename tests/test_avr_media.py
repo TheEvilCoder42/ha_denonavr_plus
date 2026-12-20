@@ -204,3 +204,13 @@ async def test_a_receiver_without_a_tuner_is_not_asked_for_preset_names(
     telnet.sent.clear()
     await device.async_poll_media()
     assert "OPTPN ?" not in telnet.sent
+
+
+async def test_the_heos_player_id_only_with_heos_on(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    device = loaded_entry.runtime_data.device
+    FakeHeos.instances[-1].player_id = 202
+    assert device.heos_player_id == 202
+    with patch.object(type(device), "heos_enabled", new=property(lambda self: False)):
+        assert device.heos_player_id is None

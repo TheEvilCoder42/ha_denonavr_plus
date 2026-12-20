@@ -55,6 +55,30 @@
           "move_no": "Alten Eintrag lassen. Gleichzeitig verbunden stören sich beide; eine Reparaturmeldung bietet den Umzug später an"
         }
       },
+      "move_offer_both": {
+        "title": "Zwei Integrationen ersetzen?",
+        "description": "Denon AVR Plus ersetzt für {model} zwei Integrationen: {integration} (Eintrag „{title}“) und {heos} (der Player des Receivers). Der Eintrag in {integration} wird deaktiviert (er bleibt und lässt sich wieder einschalten), und seine Entitäten ziehen mit Entitäts-IDs, Namen, Bereichen und Verlauf hierher um. Automationen und Dashboards laufen also weiter. Den Player des Receivers in {heos} braucht es dann nicht mehr: Ist der Receiver das einzige Gerät in {heos}, wird dieser Eintrag deaktiviert; sonst nur der Player, und {heos} bleibt für Ihre anderen HEOS-Geräte eingeschaltet. Automationen, die die ID des Players nutzen, stehen danach mit der ID, die sie ersetzt, in einer Reparaturmeldung, zusammen mit allem, was hier sonst anders geht. Der Umzug lässt sich in den Optionen rückgängig machen.",
+        "menu_options": {
+          "move_yes": "Beide übernehmen",
+          "move_no": "Getrennt einrichten"
+        },
+        "menu_option_descriptions": {
+          "move_yes": "Alten Eintrag und HEOS-Player des Receivers deaktivieren, Entitäten übernehmen",
+          "move_no": "Beide lassen. Der alte Eintrag und dieser stören sich auf der Steuerverbindung; eine Reparaturmeldung bietet den Umzug später an"
+        }
+      },
+      "move_offer_heos": {
+        "title": "Von Denon HEOS übernehmen?",
+        "description": "{model} ist auch ein Player in {heos}. Denon AVR Plus zeigt, was über HEOS läuft, auf dem eigenen Media Player des Receivers. Ist der Receiver das einzige Gerät in {heos}, wird dieser Eintrag deaktiviert, und der Player zieht mit Entitäts-ID, Namen, Bereich und Verlauf hierher um. Sonst bleibt {heos} für Ihre anderen HEOS-Geräte eingeschaltet, und nur der Player des Receivers wird deaktiviert, weil der Player einer laufenden Integration nicht umziehen kann; Automationen, die seine ID nutzen, stehen dann mit der ID, die sie ersetzt, in einer Reparaturmeldung. Gruppen mit anderen HEOS-Lautsprechern bleiben bei {heos}. Der Umzug lässt sich in den Optionen rückgängig machen.",
+        "menu_options": {
+          "move_yes": "Player übernehmen",
+          "move_no": "Getrennt einrichten"
+        },
+        "menu_option_descriptions": {
+          "move_yes": "Den HEOS-Player des Receivers übernehmen oder deaktivieren",
+          "move_no": "In Denon HEOS lassen: Der Receiver erscheint dann zweimal; eine Reparaturmeldung bietet den Umzug später an"
+        }
+      },
       "telnet_unavailable": {
         "title": "Der Receiver nimmt keine Steuerverbindung an",
         "description": "{model} antwortet im Netzwerk, aber nicht auf seiner Steuerverbindung (Telnet, Port 23). Ohne sie steuert Home Assistant ihn über die Weboberfläche: Ein/Aus, Lautstärke, Stummschaltung, Quelle und ab 2013 Klangmodus, Klangregelung und Audyssey, mit bis zu 10 Sekunden Verzögerung. Die übrigen Einstellungen und sofortige Aktualisierungen brauchen die Steuerverbindung.\n\nDer Receiver erlaubt nur eine Steuerverbindung gleichzeitig. Häufige Ursachen:\n\n- Eine andere Integration oder ein anderes Programm hält sie, zum Beispiel die offizielle Denon-AVR-Integration mit eingeschaltetem Telnet oder ein anderes Hausautomationssystem.\n- Die Denon oder Marantz AVR Remote App, solange ihre Tuner-Ansicht offen ist.\n- Eine Firewall- oder VLAN-Regel sperrt Port 23.\n\nBehebe die Ursache und prüfe erneut, oder fahre fort: Die Integration verbindet sich von selbst, sobald der Port frei ist.",
@@ -1892,6 +1916,21 @@
         },
         "abort": {
           "move_not_possible": "Der Umzug geht gerade nicht: Einer der beiden Einträge ist nicht geladen."
+        }
+      }
+    },
+    "move_heos_available": {
+      "title": "{title} ist auch ein Player in {integration}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HEOS-Player übernehmen",
+            "description": "Der Receiver erscheint zweimal: hier und als Player in {integration}. Ist der Receiver das einzige Gerät in {integration}, wird dieser Eintrag deaktiviert, und sein Player zieht mit Entitäts-ID, Namen, Bereich und Verlauf hierher um. Sonst bleibt {integration} für Ihre anderen HEOS-Geräte eingeschaltet, und nur der Player des Receivers wird deaktiviert; Automationen, die seine ID nutzen, werden danach mit der ID aufgelistet, die sie ersetzt. Der Umzug lässt sich in den Optionen rückgängig machen. Um beide zu behalten, ignorieren Sie diese Meldung."
+          }
+        },
+        "abort": {
+          "move_not_possible": "Der Umzug geht gerade nicht: Einer der beiden Einträge ist nicht geladen.",
+          "heos_player_not_found": "Der HEOS-Player des Receivers wurde nicht gefunden: Seine HEOS-Verbindung steht noch nicht, oder der Player ist aus oder weg. Versuchen Sie es in einer Minute noch einmal."
         }
       }
     },
