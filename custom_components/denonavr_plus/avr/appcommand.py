@@ -166,6 +166,16 @@ def refused(text: str | None) -> bool:
 #: The numbers AppCommand0300.xml uses, as telnet's tokens.
 _MULTEQ = {"0": "OFF", "1": "FLAT", "2": "BYP.LR", "3": "AUDYSSEY"}
 _DYNAMIC_VOLUME = {"0": "OFF", "1": "LIT", "2": "MED", "3": "HEV"}
+#: The numbers AppCommand.xml uses, as telnet's tokens: the denonavr library's
+#: ECO_MODE_MAP_APPCOMMAND, DIMMER_MODE_MAP_APPCOMMAND and
+#: AUTO_STANDBY_MAP_APPCOMMAND. ECO 2 and Dimmer 3 read beside ECOAUTO and
+#: DIM BRI, standby 15 beside STBY15M, on an AVR-X1700H.
+_ECO = {"0": "OFF", "1": "ON", "2": "AUTO"}
+_DIMMER = {"0": "OFF", "1": "DAR", "2": "DIM", "3": "BRI"}
+_AUTO_STANDBY = {
+    "Main": ("auto_standby", {"0": "OFF", "15": "15M", "30": "30M", "60": "60M"}),
+    "Zone2": ("zone2_auto_standby", {"0": "OFF", "120": "2H", "240": "4H", "480": "8H"}),
+}
 _DB = re.compile(r"^([+-]?\d+(?:\.\d+)?)\s*dB$", re.IGNORECASE)
 
 # At most five commands per <tx>: with seven or more in one, an AVR-X1700H
@@ -364,6 +374,31 @@ def _subwoofer(cmd: ET.Element) -> dict[str, object]:
     return values
 
 
+def _eco(cmd: ET.Element) -> dict[str, object]:
+    mode = _ECO.get(_text(cmd, "mode") or "")
+    return {} if mode is None else {"eco_mode": mode}
+
+
+def _dimmer(cmd: ET.Element) -> dict[str, object]:
+    dimmer = _DIMMER.get(_text(cmd, "value") or "")
+    return {} if dimmer is None else {"dimmer": dimmer}
+
+
+def _auto_standby(cmd: ET.Element) -> dict[str, object]:
+    """Each zone's auto standby, in minutes over HTTP (0 is off)."""
+
+    values: dict[str, object] = {}
+    for item in cmd.iterfind("list/listvalue"):
+        zone = _AUTO_STANDBY.get(_text(item, "zone") or "")
+        if zone is None:
+            continue
+        key, tokens = zone
+        token = tokens.get(_text(item, "value") or "")
+        if token is not None:
+            values[key] = token
+    return values
+
+
 def _audyssey(cmd: ET.Element) -> dict[str, object]:
     params = _params(cmd)
     values: dict[str, object] = {}
@@ -387,6 +422,13 @@ SUBWOOFER = Getter(
     frozenset({"subwoofer_level", "subwoofer_2_level"}),
     _subwoofer,
 )
+ECO = Getter('<cmd id="1">GetECO</cmd>', frozenset({"eco_mode"}), _eco)
+DIMMER = Getter('<cmd id="1">GetDimmer</cmd>', frozenset({"dimmer"}), _dimmer)
+AUTO_STANDBY = Getter(
+    '<cmd id="1">GetAutoStandby</cmd>',
+    frozenset({"auto_standby", "zone2_auto_standby"}),
+    _auto_standby,
+)
 AUDYSSEY = Getter(
     '<cmd id="3"><name>GetAudyssey</name><list>'
     '<param name="multeq"></param>'
@@ -401,7 +443,7 @@ AUDYSSEY = Getter(
 #: The zones' commands sit between _LEAD and _TAIL, in the order an AVR-X1700H
 #: was recorded answering them (tests/fixtures/AVR-X1700H).
 _LEAD = (SURROUND, TONE)
-_TAIL = (SUBWOOFER,)
+_TAIL = (SUBWOOFER, ECO, DIMMER, AUTO_STANDBY)
 STATUS_GETTERS = _LEAD + _TAIL
 SETUP_GETTERS = (AUDYSSEY,)
 #: Every zone's power, volume, source and mute, in place of a StatusLite page per zone.

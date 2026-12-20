@@ -218,11 +218,8 @@ def test_the_zones_as_an_avr_x1700h_answers_in_standby() -> None:
     """Every zone's power, volume, source and mute in one read, as StatusLite gives them."""
     text = x1700h("AppCommand-standby.xml", answers=6 + TAIL_COUNT)
     values, zones = appcommand.parse_status(text)
-    assert values == {
-        "sound_mode_display": "Dolby Audio - Dolby Surround",
-        "volume_limit": "060",
-        "zone2_volume_limit": "OFF",
-    }
+    assert values["sound_mode_display"] == "Dolby Audio - Dolby Surround"
+    assert (values["volume_limit"], values["zone2_volume_limit"]) == ("060", "OFF")
     assert zones == {
         1: {"power": False, "volume_db": -42.0, "source": "GAME", "muted": False},
         2: {"power": False, "volume_db": -40.0, "source": "SOURCE", "muted": False},
@@ -292,3 +289,47 @@ def test_no_subwoofer_level_while_it_cannot_be_set() -> None:
     assert appcommand.SUBWOOFER.parse(sub) == {}
     held = "<rx><cmd><status>0</status><sw1level>-10.0dB</sw1level></cmd></rx>"
     assert appcommand.parse((appcommand.SUBWOOFER,), held) == {}
+
+
+def test_eco_dimmer_and_auto_standby_as_an_avr_x1700h_answers() -> None:
+    """Read beside ECOAUTO, DIM BRI, STBY15M and Z2STBYOFF over telnet, in standby."""
+    values, _ = appcommand.parse_status(x1700h("AppCommand-standby.xml"))
+    assert values == {
+        "sound_mode_display": "Dolby Audio - Dolby Surround",
+        "volume_limit": "060",
+        "zone2_volume_limit": "OFF",
+        "eco_mode": "AUTO",
+        "dimmer": "BRI",
+        "auto_standby": "15M",
+        "zone2_auto_standby": "OFF",
+    }
+
+
+@pytest.mark.parametrize(
+    ("answer", "values"),
+    [
+        ("<cmd><mode>0</mode></cmd>", {"eco_mode": "OFF"}),
+        ("<cmd><mode>9</mode></cmd>", {}),
+        ("<cmd><value>1</value></cmd>", {"dimmer": "DAR"}),
+        ("<cmd><value></value></cmd>", {}),
+    ],
+)
+def test_eco_and_dimmer_numbers(answer: str, values: dict[str, object]) -> None:
+    """An AVR-X1700H read ECOOFF back as 0 and DIM DAR as 1."""
+    getters = (appcommand.ECO,) if "mode" in answer else (appcommand.DIMMER,)
+    assert appcommand.parse(getters, f"<rx>{answer}</rx>") == values
+
+
+def test_each_zone_keeps_its_own_standby_choices() -> None:
+    """2 h is a zone 2 choice; the main zone offers 15, 30 and 60 min only.
+
+    An AVR-X1700H read Z2STBY4H back as 240.
+    """
+    text = (
+        "<rx><cmd><list>"
+        "<listvalue><zone>Main</zone><value>120</value></listvalue>"
+        "<listvalue><zone>Zone2</zone><value>240</value></listvalue>"
+        "<listvalue><zone>Zone3</zone><value>0</value></listvalue>"
+        "</list></cmd></rx>"
+    )
+    assert appcommand.parse((appcommand.AUTO_STANDBY,), text) == {"zone2_auto_standby": "4H"}
