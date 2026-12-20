@@ -333,3 +333,49 @@ def test_each_zone_keeps_its_own_standby_choices() -> None:
         "</list></cmd></rx>"
     )
     assert appcommand.parse((appcommand.AUTO_STANDBY,), text) == {"zone2_auto_standby": "4H"}
+
+
+def test_the_0300_settings_as_an_avr_x1700h_answers_in_standby() -> None:
+    """LFE and the subwoofer output are empty (control 0) without a signal."""
+    values = appcommand.parse(appcommand.SETUP_GETTERS, x1700h("AppCommand0300-standby.xml"))
+    assert values == {
+        "multeq": "AUDYSSEY",
+        "dynamic_eq": True,
+        "dynamic_volume": "OFF",
+        "audio_delay": 0,
+        "speaker_preset": "2",
+    }
+
+
+@pytest.mark.parametrize(
+    ("params", "values"),
+    [
+        ('<param name="lfe" control="2">-2</param><param name="sw" control="0"></param>',
+         {"lfe": -2}),
+        ('<param name="lfe" control="0"></param><param name="sw" control="2">1</param>',
+         {"subwoofer_switch": True}),
+        ('<param name="lfe" control="2">0</param><param name="sw" control="2">0</param>',
+         {"lfe": 0, "subwoofer_switch": False}),
+        ('<param name="lfe" control="2">-11</param><param name="sw">ON</param>', {}),
+    ],
+)
+def test_lfe_and_the_subwoofer_output(params: str, values: dict[str, object]) -> None:
+    """LFE comes signed (telnet's PSLFE 02 is -2); sw is 1 or 0, not ON or OFF."""
+    text = f"<rx><cmd><list>{params}</list></cmd></rx>"
+    assert appcommand.parse((appcommand.SURROUND_PARAMETER,), text) == values
+
+
+@pytest.mark.parametrize(
+    ("getter", "param", "value", "values"),
+    [
+        (appcommand.AUDIO_DELAY, "audiodelay", "120", {"audio_delay": 120}),
+        (appcommand.AUDIO_DELAY, "audiodelay", "", {}),
+        (appcommand.SPEAKER_PRESET, "preset", "1", {"speaker_preset": "1"}),
+        (appcommand.SPEAKER_PRESET, "preset", "3", {}),
+    ],
+)
+def test_audio_delay_and_speaker_preset(
+    getter: appcommand.Getter, param: str, value: str, values: dict[str, object]
+) -> None:
+    text = f'<rx><cmd><list><param name="{param}" control="2">{value}</param></list></cmd></rx>'
+    assert appcommand.parse((getter,), text) == values

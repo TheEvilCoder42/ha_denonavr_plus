@@ -3,8 +3,8 @@
 With telnet connected the poll only confirms that the receiver answers
 (which tells a blocked telnet port apart from a receiver that is off). With
 telnet down it keeps power, volume, mute and source of every zone, and on
-receivers that have AppCommand(0300).xml the sound mode, tone and Audyssey,
-so these entities stay usable.
+receivers that have AppCommand(0300).xml the sound mode and the settings
+avr/appcommand.py lists, so these entities stay usable.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ class HttpFallbackMixin(DeviceBase):
         return frozenset(self._http_values)
 
     async def _async_read_app_commands(self) -> dict[int, dict[str, object]]:
-        """Read the sound mode, tone, Audyssey and zones over AppCommand(0300).xml.
+        """Read the sound mode, the settings and the zones over AppCommand(0300).xml.
 
         Only while telnet is down, and only on receivers whose level has the
         page; a receiver that does not answer is simply not read. Returns

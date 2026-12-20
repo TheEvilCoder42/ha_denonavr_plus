@@ -35,7 +35,9 @@ _TONE_AND_MODE = (
 )
 _AUDYSSEY = (
     '<rx><cmd><list><param name="multeq">1</param><param name="dynamiceq">0</param>'
-    '<param name="dynamicvol">2</param></list></cmd></rx>'
+    '<param name="dynamicvol">2</param></list></cmd>'
+    + "<cmd/>" * (len(appcommand.SETUP_GETTERS) - 1)
+    + "</rx>"
 )
 
 

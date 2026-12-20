@@ -164,12 +164,17 @@ async def test_settings_read_over_http_stay_available_without_telnet(
 
     from homeassistant.const import STATE_UNAVAILABLE
 
+    from custom_components.denonavr_plus.avr import appcommand
     from custom_components.denonavr_plus.avr.transport import GoformClient
 
     from .common import entity_id
     from .fakes import FakeTelnet
 
-    audyssey = '<rx><cmd><list><param name="dynamiceq">1</param></list></cmd></rx>'
+    audyssey = (
+        '<rx><cmd><list><param name="dynamiceq">1</param></list></cmd>'
+        + "<cmd/>" * (len(appcommand.SETUP_GETTERS) - 1)
+        + "</rx>"
+    )
     telnet = FakeTelnet.instances[-1]
     telnet.connected = False
     telnet.set_available(False)

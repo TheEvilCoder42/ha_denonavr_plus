@@ -1,20 +1,22 @@
-"""The sound state over AppCommand.xml and AppCommand0300.xml, while telnet is down.
+"""The sound state and settings over AppCommand.xml and AppCommand0300.xml, while telnet is down.
 
 Telnet brings every setting with push updates; without it (port 23 taken by
 another app, blocked, or a receiver that refuses it) the StatusLite poll
-reads only power, volume, mute and source. These requests add what the
-official integration reads over HTTP: the sound mode and tone control
-(AppCommand.xml, receivers from level 0210, 2013) and MultEQ, Dynamic EQ and
-Dynamic Volume (AppCommand0300.xml, from level 0300, 2014). Writes already
-go over formiPhoneAppDirect.xml as telnet commands.
+reads only power, volume, mute and source. These requests add the settings
+that have an entity: the sound mode, tone control, every zone's status and
+volume limit, the subwoofer levels, ECO, the dimmer and auto standby
+(AppCommand.xml, receivers from level 0210, 2013), and MultEQ, Dynamic EQ,
+Dynamic Volume, the audio delay, LFE, the subwoofer output and the speaker
+preset (AppCommand0300.xml, from level 0300, 2014). Writes already go over
+formiPhoneAppDirect.xml as telnet commands.
 
 Sources: the request and answer formats are those of the denonavr library
 (appcommand.py, MIT); the GetToneControl and GetSurroundModeStatus answers are
-recorded there (tests/fixtures/denonavr). The GetAudyssey answer and its
-numbers (MultEQ 0-3, Dynamic Volume 0-3, as the library maps them) are not
-recorded. The restorer is not read: no answer format is known.
+recorded there (tests/fixtures/denonavr), the rest on an AVR-X1700H
+(tests/fixtures/AVR-X1700H). The numbers of GetAudyssey (MultEQ 0-3, Dynamic
+Volume 0-3, as the library maps them) are not checked against telnet. The
+restorer is not read: no answer format is known.
 """
-
 from __future__ import annotations
 
 import re
@@ -411,6 +413,33 @@ def _audyssey(cmd: ET.Element) -> dict[str, object]:
     return values
 
 
+def _audio_delay(cmd: ET.Element) -> dict[str, object]:
+    delay = _params(cmd).get("audiodelay", "")
+    return {"audio_delay": int(delay)} if delay.isdigit() else {}
+
+
+def _surround_parameter(cmd: ET.Element) -> dict[str, object]:
+    """LFE (dB, signed already: -2 where telnet sends PSLFE 02) and the subwoofer output.
+
+    Each is empty where the receiver does not offer it: LFE only with a
+    multichannel signal, the subwoofer output only in Direct and Stereo.
+    """
+
+    params = _params(cmd)
+    values: dict[str, object] = {}
+    lfe = params.get("lfe", "")
+    if re.fullmatch(r"-?\d+", lfe) and -10 <= int(lfe) <= 0:
+        values["lfe"] = int(lfe)
+    if params.get("sw") in ("0", "1"):
+        values["subwoofer_switch"] = params["sw"] == "1"
+    return values
+
+
+def _speaker_preset(cmd: ET.Element) -> dict[str, object]:
+    preset = _params(cmd).get("preset")
+    return {"speaker_preset": preset} if preset in ("1", "2") else {}
+
+
 SURROUND = Getter(
     '<cmd id="1">GetSurroundModeStatus</cmd>', frozenset({"sound_mode_display"}), _surround
 )
@@ -438,6 +467,28 @@ AUDYSSEY = Getter(
     frozenset({"multeq", "dynamic_eq", "dynamic_volume"}),
     _audyssey,
 )
+AUDIO_DELAY = Getter(
+    '<cmd id="3"><name>GetAudioDelay</name><list>'
+    '<param name="audiodelay"></param>'
+    "</list></cmd>",
+    frozenset({"audio_delay"}),
+    _audio_delay,
+)
+SURROUND_PARAMETER = Getter(
+    '<cmd id="3"><name>GetSurroundParameter</name><list>'
+    '<param name="lfe"></param>'
+    '<param name="sw"></param>'
+    "</list></cmd>",
+    frozenset({"lfe", "subwoofer_switch"}),
+    _surround_parameter,
+)
+SPEAKER_PRESET = Getter(
+    '<cmd id="3"><name>GetSpeakerPreset</name><list>'
+    '<param name="preset"></param>'
+    "</list></cmd>",
+    frozenset({"speaker_preset"}),
+    _speaker_preset,
+)
 
 #: What each page is asked on every read (AppCommand.xml, AppCommand0300.xml).
 #: The zones' commands sit between _LEAD and _TAIL, in the order an AVR-X1700H
@@ -445,7 +496,7 @@ AUDYSSEY = Getter(
 _LEAD = (SURROUND, TONE)
 _TAIL = (SUBWOOFER, ECO, DIMMER, AUTO_STANDBY)
 STATUS_GETTERS = _LEAD + _TAIL
-SETUP_GETTERS = (AUDYSSEY,)
+SETUP_GETTERS = (AUDYSSEY, AUDIO_DELAY, SURROUND_PARAMETER, SPEAKER_PRESET)
 #: Every zone's power, volume, source and mute, in place of a StatusLite page per zone.
 _ZONE_CMDS = (
     '<cmd id="1">GetAllZonePowerStatus</cmd>',

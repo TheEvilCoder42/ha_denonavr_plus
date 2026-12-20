@@ -245,7 +245,7 @@ class DenonAvrEntity(CoordinatorEntity[DenonAvrCoordinator]):
         """Available while the telnet link is up.
 
         While it is down, also a control whose value was read over HTTP
-        (avr/appcommand.py): sound mode, tone and Audyssey settings.
+        (avr/appcommand.py): the sound mode and the settings listed there.
         """
 
         if not super().available:
