@@ -138,6 +138,34 @@ def test_an_error_answers_its_command_alone() -> None:
 
 
 @pytest.mark.parametrize(
+    ("text", "short"),
+    [
+        ("<rx><cmd/><error>2</error></rx>", True),
+        ("<rx><cmd/><cmd/><cmd/></rx>", False),
+        ("<rx></rx>", False),
+        ("<rx><cmd/><other/></rx>", False),
+        ("not xml", False),
+        (None, False),
+    ],
+)
+def test_only_an_answer_with_commands_left_out_is_short(text: str | None, short: bool) -> None:
+    """An empty or unreadable answer says nothing about the getters a receiver knows."""
+    assert appcommand.answered_short(text, 3) is short
+
+
+def test_the_fallback_requests_are_the_earlier_ones() -> None:
+    """A receiver that answered these before the zones and settings were added keeps them."""
+    header = '<?xml version="1.0" encoding="utf-8"?>\n'
+    assert appcommand.request([getter.cmd for getter in appcommand.STATUS_FALLBACK]) == (
+        f'{header}<tx><cmd id="1">GetSurroundModeStatus</cmd><cmd id="1">GetToneControl</cmd></tx>'
+    )
+    assert appcommand.request([getter.cmd for getter in appcommand.SETUP_FALLBACK]) == (
+        f'{header}<tx><cmd id="3"><name>GetAudyssey</name><list><param name="multeq"></param>'
+        '<param name="dynamiceq"></param><param name="dynamicvol"></param></list></cmd></tx>'
+    )
+
+
+@pytest.mark.parametrize(
     "request_body",
     [
         appcommand.STATUS_REQUEST,

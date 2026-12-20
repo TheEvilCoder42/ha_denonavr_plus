@@ -1120,6 +1120,20 @@ MUTATIONS: tuple[Mutation, ...] = (
         ("tests/test_avr_device.py",),
     ),
     Mutation(
+        "D132", "a receiver that leaves out a getter loses the sound mode and tone over HTTP",
+        "avr/http_fallback.py",
+        "            if appcommand.answered_short(answer, appcommand.STATUS_COUNT):\n",
+        "            if False:\n",
+        ("tests/test_avr_http_fallback.py",),
+    ),
+    Mutation(
+        "D133", "a page that answered short is sent the full request again at every read",
+        "avr/http_fallback.py",
+        "        self._http_short_pages.add(path)\n",
+        "",
+        ("tests/test_avr_http_fallback.py",),
+    ),
+    Mutation(
         "D10", "the communication log holds only five minutes of tests",
         "avr/transport/telnet.py",
         "LOG_LINES = 1500",

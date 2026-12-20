@@ -233,6 +233,9 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         # Values read over AppCommand.xml while telnet is down; their entities
         # stay available then. Cleared when telnet is back.
         self._http_values: set[str] = set()
+        # The AppCommand pages that answered short, asked only their fallback
+        # getters until Home Assistant restarts (avr/appcommand.py).
+        self._http_short_pages: set[str] = set()
         # The reads waiting after a command sent over HTTP, by their delay.
         self._http_reads: dict[float, asyncio.TimerHandle] = {}
         # When the first command of the burst the waiting read covers went out.

@@ -245,6 +245,22 @@ def answers(text: str | None, count: int) -> list[ET.Element] | None:
     return list(root)
 
 
+def answered_short(text: str | None, count: int) -> bool:
+    """Whether an answer has commands, but not one for each of the count asked.
+
+    A receiver may leave out a getter it does not know instead of answering
+    <error>. An empty or unreadable answer (standby, booting, the network)
+    says nothing about which getters it knows.
+    """
+
+    root = _root(text)
+    if root is None or not len(root):
+        return False
+    if any(child.tag not in ("cmd", "error") for child in root):
+        return False
+    return len(root) != count
+
+
 def parse(getters: Sequence[Getter], text: str | None) -> dict[str, object]:
     """The values of an answer to request() for these getters; {} if unreadable."""
 
@@ -269,7 +285,7 @@ def parse_status(
     the answer cannot be read.
     """
 
-    elements = answers(text, len(STATUS_GETTERS) + len(_ZONE_CMDS))
+    elements = answers(text, STATUS_COUNT)
     if elements is None:
         return {}, {}
     lead, zones = len(_LEAD), len(_LEAD) + len(_ZONE_CMDS)
@@ -511,4 +527,10 @@ STATUS_KEYS = keys(STATUS_GETTERS) | {"volume_limit", "zone2_volume_limit"}
 STATUS_REQUEST = request(
     [getter.cmd for getter in _LEAD] + list(_ZONE_CMDS) + [getter.cmd for getter in _TAIL]
 )
+STATUS_COUNT = len(STATUS_GETTERS) + len(_ZONE_CMDS)
 SETUP_REQUEST = request([getter.cmd for getter in SETUP_GETTERS])
+#: What each page is asked instead, for the rest of the session, once it
+#: answered the requests above short: the getters read before the zones and
+#: the settings were added, so such a receiver keeps them.
+STATUS_FALLBACK = (SURROUND, TONE)
+SETUP_FALLBACK = (AUDYSSEY,)

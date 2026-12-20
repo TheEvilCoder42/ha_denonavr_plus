@@ -10,6 +10,7 @@ avr/appcommand.py lists, so these entities stay usable.
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from . import appcommand
 from .device_base import DeviceBase
@@ -24,6 +25,8 @@ _HTTP_COMMAND_FOLD_MAX = 2.0
 # 3.2 s later (AVR-X1700H), so such a command is read once more after this.
 _HTTP_MODE_SETTLE = 5.0
 _MODE_COMMANDS = ("SI", "MS")
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class HttpFallbackMixin(DeviceBase):
@@ -77,16 +80,42 @@ class HttpFallbackMixin(DeviceBase):
             return await self._async_post_app_commands(level)
 
     async def _async_post_app_commands(self, level: int) -> dict[int, dict[str, object]]:
-        answer = await self._goform.async_post(appcommand.STATUS_PATH, appcommand.STATUS_REQUEST)
-        values, zones = appcommand.parse_status(answer)
+        status, setup = appcommand.STATUS_PATH, appcommand.SETUP_PATH
+        zones: dict[int, dict[str, object]] = {}
+        if status in self._http_short_pages:
+            values = await self._async_post_getters(status, appcommand.STATUS_FALLBACK)
+        else:
+            answer = await self._goform.async_post(status, appcommand.STATUS_REQUEST)
+            values, zones = appcommand.parse_status(answer)
+            if appcommand.answered_short(answer, appcommand.STATUS_COUNT):
+                values = await self._async_fall_back(status, appcommand.STATUS_FALLBACK)
         self._apply_http_values(appcommand.STATUS_KEYS, values)
-        if level >= appcommand.SETUP_FROM:
-            setup = await self._goform.async_post(appcommand.SETUP_PATH, appcommand.SETUP_REQUEST)
-            self._apply_http_values(
-                appcommand.keys(appcommand.SETUP_GETTERS),
-                appcommand.parse(appcommand.SETUP_GETTERS, setup),
-            )
+        if level < appcommand.SETUP_FROM:
+            return zones
+        if setup in self._http_short_pages:
+            values = await self._async_post_getters(setup, appcommand.SETUP_FALLBACK)
+        else:
+            answer = await self._goform.async_post(setup, appcommand.SETUP_REQUEST)
+            values = appcommand.parse(appcommand.SETUP_GETTERS, answer)
+            if appcommand.answered_short(answer, len(appcommand.SETUP_GETTERS)):
+                values = await self._async_fall_back(setup, appcommand.SETUP_FALLBACK)
+        self._apply_http_values(appcommand.keys(appcommand.SETUP_GETTERS), values)
         return zones
+
+    async def _async_fall_back(
+        self, path: str, getters: tuple[appcommand.Getter, ...]
+    ) -> dict[str, object]:
+        """Ask this page only its fallback getters, from this read until a restart."""
+
+        _LOGGER.debug("%s answered short; asking it only its fallback getters", path)
+        self._http_short_pages.add(path)
+        return await self._async_post_getters(path, getters)
+
+    async def _async_post_getters(
+        self, path: str, getters: tuple[appcommand.Getter, ...]
+    ) -> dict[str, object]:
+        body = appcommand.request([getter.cmd for getter in getters])
+        return appcommand.parse(getters, await self._goform.async_post(path, body))
 
     def _apply_http_values(self, keys: frozenset[str], values: dict[str, object]) -> None:
         """Take one page's values; a value it no longer reports is no longer known.

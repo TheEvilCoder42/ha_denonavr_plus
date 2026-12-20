@@ -55,6 +55,7 @@ class DeviceBase:
     _reply_listeners: list[Callable[[str], None]]
     _refused_sources: dict[str, set[str]]
     _http_values: set[str]
+    _http_short_pages: set[str]
     _http_reads: dict[float, asyncio.TimerHandle]
     _http_burst_since: float
     _http_read_lock: asyncio.Lock

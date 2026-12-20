@@ -336,3 +336,62 @@ async def test_the_zones_fall_back_to_statuslite_when_appcommand_does_not_answer
         call.args[0] for call in status.await_args_list
     ]
     assert device.state.zone(zone2.id).source == "DVD"
+
+
+@pytest.mark.assumed(
+    "That a receiver leaves out a getter it does not know instead of answering "
+    "<error> is not recorded; the combined requests' answers of an AVR-X2000 "
+    "or AVR-X2600H with telnet blocked would settle it"
+)
+async def test_a_page_that_answers_short_is_asked_only_the_earlier_getters(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Sound mode, tone and Audyssey stay read, and the full requests are not sent again."""
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = False
+    surround = "<cmd><surround>Stereo</surround></cmd>"
+    tone = "<cmd><status>1</status><adjust>1</adjust><basslevel>+2dB</basslevel></cmd>"
+    audyssey = '<cmd><list><param name="dynamiceq">1</param></list></cmd>'
+
+    def answer(path: str, body: str) -> str:
+        if path == appcommand.SETUP_PATH:
+            return f"<rx>{audyssey}</rx>"
+        if body.count("<cmd") == 2:
+            return f"<rx>{surround}{tone}</rx>"
+        return f"<rx>{surround}{tone}{_ZONES}</rx>"
+
+    post = AsyncMock(side_effect=answer)
+    with (
+        patch.object(GoformClient, "async_get_status", AsyncMock(return_value={"power": True})),
+        patch.object(GoformClient, "async_post", post),
+    ):
+        await device.async_poll()
+        values = device.state.values
+        assert values["sound_mode_display"] == "Stereo"
+        assert (values["tone_control"], values["bass"], values["dynamic_eq"]) == (True, 2.0, True)
+        post.reset_mock()
+        await device.async_poll()
+    assert [(call.args[0], call.args[1].count("<cmd")) for call in post.await_args_list] == [
+        (appcommand.STATUS_PATH, 2),
+        (appcommand.SETUP_PATH, 1),
+    ]
+
+
+async def test_an_empty_answer_keeps_the_full_requests(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """A receiver in standby or booting answers <rx></rx>; it is asked everything again."""
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = False
+    post = AsyncMock(return_value="<rx></rx>")
+    with (
+        patch.object(GoformClient, "async_get_status", AsyncMock(return_value={"power": True})),
+        patch.object(GoformClient, "async_post", post),
+    ):
+        await device.async_poll()
+        post.side_effect = _answers
+        await device.async_poll()
+    assert device.state.values["sound_mode_display"] == "Multi Ch Stereo"
+    assert device.state.values["dynamic_volume"] == "MED"
