@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import issue_registry as ir
 
-from . import layout_repair, linked_players, move
+from . import layout_repair, linked_players, ma_setup, move
 from .const import DOMAIN
 from .coordinator import DenonAvrConfigEntry
 from .receiver_test import capability_results
@@ -69,6 +69,9 @@ FIX_FLOWS: dict[str, Callable[[dict[str, Any]], RepairsFlow]] = {
     move.ISSUE_CHECK: lambda data: ConfirmRepairFlow(),
     linked_players.ISSUE: lambda data: linked_players.LinkedPlayerRepairFlow(
         str(data["entry_id"])
+    ),
+    ma_setup.ISSUE_LINK: lambda data: ma_setup.LinkRepairFlow(
+        str(data["entry_id"]), str(data["player"])
     ),
     layout_repair.ISSUE: lambda data: layout_repair.SpeakerLayoutRepairFlow(
         str(data["entry_id"]), str(data["point"])

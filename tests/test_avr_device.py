@@ -925,7 +925,8 @@ async def test_the_network_input_listed_as_network_is_sent_as_net(
 @pytest.mark.assumed(
     "the AVC-X3900H answers both ways (LaserGuruGuy's recording); an AVR-X2700H "
     "answered SSVCTZMALIM 60 and took SSVCTZMALIM 70 and 60 in its command test "
-    "(tests/fixtures/command_test). OPALSSET OFF is not yet tried on a receiver"
+    "(tests/fixtures/command_test). OPALSSET ON and OFF round-tripped on an "
+    "AVR-X1700H (TheEvilCoder42/denonavr), not yet on a receiver of ours"
 )
 async def test_a_newer_receiver_is_written_in_its_own_spelling(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
@@ -1179,3 +1180,82 @@ async def test_a_receiver_of_2011_gets_4_s_after_power_on(
     await device.async_stop()
     await device.async_start()
     assert telnet.power_on_settle == 4.0
+
+
+@pytest.mark.assumed(
+    "that the receiver takes a volume above a wandering MVMAX with the limit off "
+    "is not confirmed; setting MV above MVMAX on the AVR-X2600H would settle it"
+)
+async def test_the_volume_limit_not_mvmax_tops_the_main_scale() -> None:
+    """MVMAX wanders with Volume Limit off (AVR-X2600H MVMAX 695 at MV16)."""
+    import aiohttp
+
+    from custom_components.denonavr_plus.avr import DenonAvrDevice
+
+    async with aiohttp.ClientSession() as session:
+        device = DenonAvrDevice(session, "192.0.2.10")
+        top = device.volume_absolute_max
+        parser_lines = ("MV16", "MVMAX 695")
+        for line in parser_lines:
+            device._parser.feed(line, device.state)
+        # A receiver without the setting: MVMAX as before.
+        assert device.volume_effective_max("main") == 69.5
+        device._parser.feed("SSVCTZMALIM OFF", device.state)
+        assert device.volume_effective_max("main") == top
+        device._parser.feed("SSVCTZMALIM 060", device.state)
+        assert device.volume_effective_max("main") == 60.0
+        device._parser.feed("SSVCTZMALIM 70", device.state)
+        assert device.volume_effective_max("main") == 70.0
+        # Zone 2 is not limited by the main zone's setting.
+        assert device.volume_effective_max("zone2") == top
+
+
+@pytest.mark.assumed(
+    "zone 2 ignoring a half step (Z2395 over telnet, 2+-40.5 over HTTP) is "
+    "TheEvilCoder42's measurement on an AVR-X1700H; zone 3 is taken to do the "
+    "same. A command test of Z2xx5 on another receiver would settle it"
+)
+async def test_an_additional_zone_is_sent_whole_db(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """The main zone keeps its half step; zone 2 gets two digits, never past its ceiling."""
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.sent.clear()
+
+    await device.async_set_volume_raw("main", 32.5)
+    await device.async_set_volume_raw("zone2", 39.5)
+    await device.async_set_volume_raw("zone2", 39.4)
+
+    assert telnet.sent[:3] == ["MV325", "Z240", "Z239"]
+
+    # A ceiling on a half step rounds down, never past it.
+    telnet.sent.clear()
+    with patch.object(device, "volume_effective_max", return_value=60.5):
+        await device.async_set_volume_raw("zone2", 70)
+    assert telnet.sent[:1] == ["Z260"]
+    assert device.zone_volume_step("main") == 0.5
+    assert device.zone_volume_step("zone2") == 1.0
+
+
+async def test_zone2_has_its_own_volume_limit(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Zone 2's limit caps the zone, written zero padded; the main zone keeps its own.
+
+    An AVR-X1700H answers SSVCTZ2S ? with SSVCTZ2SLIM OFF, takes only
+    SSVCTZ2SLIM 070 (three digits) and pushes it without a Z2 prefix
+    (TheEvilCoder42, issue #23 and his denonavr fork).
+    """
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    # The whole answer to SSVCTZ2S ?; only the limit is read.
+    telnet.push("SSVCTZ2SLEV VAR", "SSVCTZ2SLIM 060", "SSVCTZ2SMLV MUT", "SSVCTZ2SPON LAS")
+    await asyncio.sleep(0.05)
+    telnet.sent.clear()
+
+    assert device.volume_effective_max("zone2") == 60.0
+    await device.async_set_volume_raw("zone2", 75)
+    await device.async_set_control("zone2_volume_limit", "070")
+
+    assert telnet.sent[:2] == ["Z260", "SSVCTZ2SLIM 070"]

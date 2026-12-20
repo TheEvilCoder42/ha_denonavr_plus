@@ -37,6 +37,7 @@ from . import (
     layout_repair,
     markers,
     linked_players,
+    ma_setup,
     move,
     quiet,
     setup_report,
@@ -144,6 +145,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DenonAvrConfigEntry) -> 
     coordinator.platforms_ready.set()
     # Renamed and removed linked players, following one, keeping it at full volume.
     entry.async_on_unload(linked_players.LinkedPlayers(hass, entry).async_start())
+    # Music Assistant loaded, but no player linked to the network input: a repair.
+    entry.async_on_unload(ma_setup.async_start(hass, entry))
     # Zones that turn off after their linked player has been quiet a while.
     entry.async_on_unload(idle_off.IdleOff(hass, entry).async_start())
     # Zones that turn off when their room has been empty a while, where set.
@@ -250,6 +253,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: DenonAvrConfigEntry) ->
     await command_results.CommandTestResults(hass, entry.entry_id, results.lock).async_remove()
     await move.store(hass, entry.entry_id).async_remove()
     await markers.async_remove(hass, entry.entry_id)
+    ma_setup.async_remove(hass, entry.entry_id)
     for issue in (move.ISSUE_AVAILABLE, move.ISSUE_HEOS, move.ISSUE_CHECK):
         ir.async_delete_issue(hass, DOMAIN, f"{issue}_{entry.entry_id}")
     ir.async_delete_issue(hass, DOMAIN, zone_sources.issue_id(entry.entry_id))
@@ -305,6 +309,7 @@ async def _async_entry_updated(hass: HomeAssistant, entry: DenonAvrConfigEntry) 
             hass, entry, coordinator.device.discovery.configured_channels
         )
         _music_follows_link(hass, entry, coordinator)
+    ma_setup.async_update_issue(hass, entry)
     if (
         _shown_zones(entry, coordinator) != coordinator.shown_zones
         or connection_options(entry) != coordinator.connection
@@ -316,6 +321,10 @@ async def _async_entry_updated(hass: HomeAssistant, entry: DenonAvrConfigEntry) 
         hass.config_entries.async_schedule_reload(entry.entry_id)
         return
     coordinator.async_update_listeners()
+
+
+#: The receiver's entities for Music Assistant (music_zone.py), shown with a link.
+_MUSIC_KEYS = ("_select_music_zone", "_number_music_volume")
 
 
 @callback
@@ -333,10 +342,9 @@ def _music_follows_link(
     registry = er.async_get(hass)
     for regentry in er.async_entries_for_config_entry(registry, entry.entry_id):
         if (
-            regentry.domain == "switch"
-            and "_switch_music_" in regentry.unique_id
-            and regentry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        ):
+            regentry.unique_id.endswith(_MUSIC_KEYS)
+            or (regentry.domain == "switch" and "_switch_music_" in regentry.unique_id)
+        ) and regentry.disabled_by is er.RegistryEntryDisabler.INTEGRATION:
             registry.async_update_entity(regentry.entity_id, disabled_by=None)
 
 

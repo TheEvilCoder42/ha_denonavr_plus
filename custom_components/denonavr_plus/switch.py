@@ -19,14 +19,13 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 
-from . import choices, clarity, linked_players, quiet, volume
+from . import choices, clarity, linked_players, music_zone, quiet
 from .avr.models import ZoneDescriptor
 from .avr.profile import ControlSpec
 from .const import DOMAIN
 from .coordinator import DenonAvrConfigEntry, DenonAvrCoordinator
 from .entity import DenonAvrEntity, add_planned, receiver_action, zone_device
 from .setting_entity import ProfileControlEntity, SetupPageEntity
-from .media_player import TURN_ON_SETTLE, TURN_ON_WAIT
 
 
 # Some switches write the setup interface, which takes one write at a time.
@@ -63,6 +62,9 @@ def planned(coordinator: DenonAvrCoordinator, options: dict[str, Any]) -> list[S
             for zone in discovery.zones
             if choices.zone_enabled(options, zone.id)
         )
+    if music_zone.offered(coordinator, options):
+        entities.append(DenonAvrMusicZonesSwitch(coordinator))
+        entities.append(DenonAvrMusicMuteSwitch(coordinator))
     if clarity.controls(coordinator.device):
         entities.append(DenonAvrSpeechClaritySwitch(coordinator))
     if quiet.configured(options):
@@ -214,26 +216,57 @@ class DenonAvrMusicSwitch(DenonAvrEntity, SwitchEntity):
 
     @receiver_action
     async def async_turn_on(self, **kwargs: Any) -> None:
-        device = self.coordinator.device
-        if (stop := self.coordinator.fading_off.get(self._zone.id)) is not None:
-            # Music during a fade before off: the zone stays on.
-            stop()
-        await volume.async_zone_on(
-            device,
-            self._zone.id,
-            dict(entry.options) if (entry := self.coordinator.config_entry) else {},
-            TURN_ON_WAIT,
-            TURN_ON_SETTLE,
-        )
-        source = device.network_source
-        if source and device.zone_source(self._zone.id) != source:
-            await device.async_select_source(self._zone.id, source)
+        await music_zone.async_zone_music_on(self.coordinator, self._zone.id, self._entry_options)
 
     @receiver_action
     async def async_turn_off(self, **kwargs: Any) -> None:
-        device = self.coordinator.device
-        if device.plays_network(self._zone.id):
-            await device.async_set_power(self._zone.id, False)
+        await music_zone.async_zone_music_off(self.coordinator, self._zone.id)
+
+
+class DenonAvrMusicZonesSwitch(DenonAvrEntity, SwitchEntity):
+    """Music from the network in the zones *Music plays in* chooses (music_zone.py).
+
+    The receiver's power control for Music Assistant: on puts the chosen
+    zones on the network input, off switches off those still playing it.
+    """
+
+    def __init__(self, coordinator: DenonAvrCoordinator) -> None:
+        super().__init__(coordinator, "switch_music_zones")
+        self._attr_translation_key = "music_zones"
+        self._attr_entity_registry_enabled_default = linked_players.network_linked(coordinator)
+
+    @property
+    def is_on(self) -> bool:
+        return music_zone.is_on(self.coordinator, self._entry_options)
+
+    @receiver_action
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await music_zone.async_turn_on(self.coordinator, self._entry_options)
+
+    @receiver_action
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await music_zone.async_turn_off(self.coordinator, self._entry_options)
+
+
+class DenonAvrMusicMuteSwitch(DenonAvrEntity, SwitchEntity):
+    """Mutes the zones *Music plays in* chooses: Music Assistant's mute control."""
+
+    def __init__(self, coordinator: DenonAvrCoordinator) -> None:
+        super().__init__(coordinator, "switch_music_muted")
+        self._attr_translation_key = "music_muted"
+        self._attr_entity_registry_enabled_default = linked_players.network_linked(coordinator)
+
+    @property
+    def is_on(self) -> bool:
+        return music_zone.muted(self.coordinator, self._entry_options)
+
+    @receiver_action
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await music_zone.async_mute(self.coordinator, self._entry_options, True)
+
+    @receiver_action
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await music_zone.async_mute(self.coordinator, self._entry_options, False)
 
 
 class DenonAvrSwitch(ProfileControlEntity, SwitchEntity):

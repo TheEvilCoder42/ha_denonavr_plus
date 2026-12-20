@@ -1224,6 +1224,15 @@
           "8_h": "8 h"
         }
       },
+      "zone2_volume_limit": {
+        "name": "Limite du volume",
+        "state": {
+          "off": "Désactivé",
+          "minus_20_db": "-20 dB",
+          "minus_10_db": "-10 dB",
+          "0_db": "0 dB"
+        }
+      },
       "zone2_hdmi_audio": {
         "name": "Audio HDMI",
         "state": {
@@ -1290,6 +1299,15 @@
           "last": "Dernier",
           "mute": "Muet",
           "level": "Niveau"
+        }
+      },
+      "music_zone": {
+        "name": "Musique dans",
+        "state": {
+          "main": "Zone principale",
+          "zone2": "Zone 2",
+          "zone3": "Zone 3",
+          "all": "Toutes les zones"
         }
       }
     },
@@ -1383,6 +1401,12 @@
       },
       "quiet_mode": {
         "name": "Mode silencieux"
+      },
+      "music_zones": {
+        "name": "Musique"
+      },
+      "music_muted": {
+        "name": "Musique en sourdine"
       }
     },
     "number": {
@@ -1466,6 +1490,9 @@
       },
       "power_on_volume_level": {
         "name": "Volume à l'allumage dB"
+      },
+      "music_volume": {
+        "name": "Volume de la musique"
       }
     },
     "button": {
@@ -1815,6 +1842,9 @@
     },
     "intent_playing_video": {
       "message": "Vidéo {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant est configuré mais pas lié à l'entrée réseau. Liez-le sous Configurer → Lecture, puis utilisez ces commandes dans Music Assistant : alimentation {power}, volume {volume}, sourdine {mute}."
     }
   },
   "issues": {
@@ -1954,6 +1984,24 @@
     "setup_changed": {
       "title": "La configuration du {model} a changé",
       "description": "Pendant que Home Assistant ne surveillait pas (il était éteint, ou l'ampli a redémarré, par exemple après une mise à jour), ces réglages de l'ampli ont changé :\n\n{changes}\n\nSi vous ne les avez pas changés, vérifiez la configuration des enceintes ou relancez Audyssey. Ignorez ce message pour le fermer."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant n'est pas lié à {title}",
+      "description": "Music Assistant est configuré, mais l'entrée réseau de {title} n'a aucun lecteur lié. Music Assistant allume la zone et joue, mais la carte du récepteur n'affiche pas ce qui joue et éteindre la zone ne le met pas en pause.\n\n1. Ici, sous Configurer → Lecture, liez l'entrée réseau au lecteur du récepteur dans Music Assistant.\n2. Dans Music Assistant, dans les réglages du lecteur, commandes du lecteur : alimentation {power}, volume {volume}, sourdine {mute}. Importez-les d'abord dans les réglages du fournisseur Home Assistant de Music Assistant.\n\nLe message disparaît dès que l'entrée réseau est liée."
+    },
+    "music_assistant_link": {
+      "title": "Lier Music Assistant à {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Lier le lecteur",
+            "description": "Music Assistant est configuré, mais l'entrée réseau de {title} n'a aucun lecteur lié. Trouvé : {player}. Validez pour le lier ; la carte du récepteur affichera alors ce que joue Music Assistant, et éteindre la zone le mettra en pause.\n\nEnsuite, dans Music Assistant, dans les réglages du lecteur, commandes du lecteur : alimentation {power}, volume {volume}, sourdine {mute}. Importez-les d'abord dans les réglages du fournisseur Home Assistant de Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Impossible de lier pour l'instant : le récepteur n'est pas chargé ou le lecteur a disparu. Liez-le sous Configurer → Lecture."
+        }
+      }
     }
   },
   "selector": {

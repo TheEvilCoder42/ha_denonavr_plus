@@ -19,7 +19,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from typing import Any, cast
 
-from . import activities, choices, sound_modes
+from . import activities, choices, linked_players, music_zone, sound_modes
 from . import volume as _volume
 from .avr import graphic_eq
 from .avr.speaker_layout import SpeakerLayout
@@ -78,6 +78,8 @@ def planned(coordinator: DenonAvrCoordinator, options: dict[str, Any]) -> list[S
         for zone in discovery.zones
         if zone.id in with_activities and choices.zone_enabled(options, zone.id)
     )
+    if music_zone.offered(coordinator, options):
+        entities.append(DenonAvrMusicZoneSelect(coordinator))
     # Quick select presets, if the receiver reported any names.
     if discovery.quick_select_names:
         entities.append(DenonAvrQuickSelect(coordinator))
@@ -689,6 +691,41 @@ class DenonAvrActivitySelect(DenonAvrEntity, RestoreEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         activity = next(item for item in self._activities if item.name == option)
         await activities.async_start(self.hass, self.coordinator, activity, self._context)
+
+
+class DenonAvrMusicZoneSelect(DenonAvrEntity, RestoreEntity, SelectEntity):
+    """Music plays in: a zone or all of them (music_zone.py); kept over a restart."""
+
+    def __init__(self, coordinator: DenonAvrCoordinator) -> None:
+        super().__init__(coordinator, "select_music_zone")
+        self._attr_translation_key = "music_zone"
+        self._attr_entity_registry_enabled_default = linked_players.network_linked(coordinator)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if last is not None and last.state in self.options:
+            self.coordinator.music_zone = last.state
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def options(self) -> list[str]:
+        return music_zone.choices_of(self.coordinator, self._entry_options)
+
+    @property
+    def current_option(self) -> str | None:
+        zones = music_zone.chosen_zones(self.coordinator, self._entry_options)
+        return music_zone.ALL_ZONES if self.coordinator.music_zone == music_zone.ALL_ZONES else zones[0]
+
+    @receiver_action
+    async def async_select_option(self, option: str) -> None:
+        try:
+            await music_zone.async_choose(self.coordinator, self._entry_options, option)
+        finally:
+            self.coordinator.async_update_listeners()
 
 
 class DenonAvrTunerPreset(DenonAvrEntity, SelectEntity):

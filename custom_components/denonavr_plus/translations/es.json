@@ -1224,6 +1224,15 @@
           "8_h": "8 h"
         }
       },
+      "zone2_volume_limit": {
+        "name": "Límite de volumen",
+        "state": {
+          "off": "Desactivado",
+          "minus_20_db": "-20 dB",
+          "minus_10_db": "-10 dB",
+          "0_db": "0 dB"
+        }
+      },
       "zone2_hdmi_audio": {
         "name": "Audio HDMI",
         "state": {
@@ -1290,6 +1299,15 @@
           "last": "Último",
           "mute": "Silencio",
           "level": "Nivel"
+        }
+      },
+      "music_zone": {
+        "name": "Música suena en",
+        "state": {
+          "main": "Zona principal",
+          "zone2": "Zona 2",
+          "zone3": "Zona 3",
+          "all": "Todas las zonas"
         }
       }
     },
@@ -1383,6 +1401,12 @@
       },
       "quiet_mode": {
         "name": "Modo silencioso"
+      },
+      "music_zones": {
+        "name": "Música"
+      },
+      "music_muted": {
+        "name": "Música silenciada"
       }
     },
     "number": {
@@ -1466,6 +1490,9 @@
       },
       "power_on_volume_level": {
         "name": "Volumen al encender dB"
+      },
+      "music_volume": {
+        "name": "Volumen de la música"
       }
     },
     "button": {
@@ -1815,6 +1842,9 @@
     },
     "intent_playing_video": {
       "message": "Vídeo {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant está configurado pero no vinculado a la entrada de red. Vincúlalo en Configurar → Reproducción y usa estos controles en Music Assistant: encendido {power}, volumen {volume}, silencio {mute}."
     }
   },
   "issues": {
@@ -1954,6 +1984,24 @@
     "setup_changed": {
       "title": "La configuración del {model} ha cambiado",
       "description": "Mientras Home Assistant no estaba atento (estaba apagado o el receptor se reinició, por ejemplo tras una actualización de firmware), cambiaron estos ajustes del receptor:\n\n{changes}\n\nSi no los cambiaste, revisa la configuración de altavoces o vuelve a ejecutar Audyssey. Ignora este mensaje para descartarlo."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant no está vinculado a {title}",
+      "description": "Music Assistant está configurado, pero la entrada de red de {title} no tiene ningún reproductor vinculado. Music Assistant enciende la zona y reproduce, pero la tarjeta del receptor no muestra lo que suena y apagar la zona no lo pausa.\n\n1. Aquí, en Configurar → Reproducción, vincula la entrada de red al reproductor del receptor en Music Assistant.\n2. En Music Assistant, en los ajustes del reproductor, controles del reproductor: encendido {power}, volumen {volume}, silencio {mute}. Impórtalos antes en los ajustes del proveedor Home Assistant de Music Assistant.\n\nEl mensaje desaparece en cuanto la entrada de red está vinculada."
+    },
+    "music_assistant_link": {
+      "title": "Vincular Music Assistant a {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Vincular el reproductor",
+            "description": "Music Assistant está configurado, pero la entrada de red de {title} no tiene ningún reproductor vinculado. Encontrado: {player}. Envía para vincularlo; la tarjeta del receptor mostrará lo que reproduce Music Assistant y apagar la zona lo pausará.\n\nDespués, en Music Assistant, en los ajustes del reproductor, controles del reproductor: encendido {power}, volumen {volume}, silencio {mute}. Impórtalos antes en los ajustes del proveedor Home Assistant de Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "No se puede vincular ahora: el receptor no está cargado o el reproductor ya no existe. Vincúlalo en Configurar → Reproducción."
+        }
+      }
     }
   },
   "selector": {

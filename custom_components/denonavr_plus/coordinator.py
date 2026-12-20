@@ -154,6 +154,9 @@ class DenonAvrCoordinator(DataUpdateCoordinator[AvrState]):
         # The activity whose limit holds on a zone: its name, the input it
         # plays, and whether the zone has reported that input since it started.
         self.activity_limits: dict[str, list[Any]] = {}
+        # Music plays in (music_zone.py): a zone id or "all"; the select
+        # restores it after a restart.
+        self.music_zone = "main"
         # Quiet mode (quiet.py), set at setup.
         self.quiet: QuietMode | None = None
         # Whether the Quiet mode switch was set up (it comes with quiet mode's zones).

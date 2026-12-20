@@ -44,6 +44,8 @@ def test_the_zone_limit_caps_every_set(device: DenonAvrDevice) -> None:
 
 def test_values_land_on_half_steps(device: DenonAvrDevice) -> None:
     assert volume.clamp_raw(device, "main", 40.3, {}) == 40.5
+    # Zone 2 takes whole dB only (an AVR-X1700H ignores Z2395).
+    assert volume.clamp_raw(device, "zone2", 40.3, {}) == 40.0
 
 
 def test_zone_options_read_missing_values_as_none() -> None:

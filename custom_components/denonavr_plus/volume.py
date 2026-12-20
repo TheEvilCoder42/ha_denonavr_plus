@@ -5,7 +5,8 @@ The receiver counts volume on a raw scale (0 to about 98, 0.5 steps) with
 Two mappings are offered:
 
 - by default 0..1 spans the reachable range, from minimum to the receiver's
-  maximum (MVMAX), so the slider uses its whole length;
+  Volume Limit (the top of the scale with the limit off; MVMAX on receivers
+  without the setting), so the slider uses its whole length;
 - with the option "volume scale of the official integration", 1 is +20 dB
   and 0 is −80 dB, as the official Denon AVR integration computes it
   ((dB + 80) / 100). `volume_set` values in automations then sound the same
@@ -183,9 +184,9 @@ def clamp_raw(
     *,
     temporary: bool = True,
 ) -> float:
-    """A raw volume kept between the minimum and the zone's limit, on 0.5 steps."""
+    """A raw volume kept between the minimum and the zone's limit, on the zone's steps."""
 
-    step = device.volume_step or 0.5
+    step = device.zone_volume_step(zone_id) or 0.5
     raw = round(raw / step) * step
     return max(0.0, min(raw, ceiling_raw(device, zone_id, options, temporary=temporary)))
 

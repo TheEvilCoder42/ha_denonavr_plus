@@ -1224,6 +1224,15 @@
           "8_h": "8 uur"
         }
       },
+      "zone2_volume_limit": {
+        "name": "Volumelimiet",
+        "state": {
+          "off": "Uit",
+          "minus_20_db": "-20 dB",
+          "minus_10_db": "-10 dB",
+          "0_db": "0 dB"
+        }
+      },
       "zone2_hdmi_audio": {
         "name": "HDMI-audio",
         "state": {
@@ -1290,6 +1299,15 @@
           "last": "Laatste",
           "mute": "Gedempt",
           "level": "Niveau"
+        }
+      },
+      "music_zone": {
+        "name": "Muziek speelt in",
+        "state": {
+          "main": "Hoofdzone",
+          "zone2": "Zone 2",
+          "zone3": "Zone 3",
+          "all": "Alle zones"
         }
       }
     },
@@ -1383,6 +1401,12 @@
       },
       "quiet_mode": {
         "name": "Stille modus"
+      },
+      "music_zones": {
+        "name": "Muziek"
+      },
+      "music_muted": {
+        "name": "Muziek gedempt"
       }
     },
     "number": {
@@ -1466,6 +1490,9 @@
       },
       "power_on_volume_level": {
         "name": "Inschakelvolume dB"
+      },
+      "music_volume": {
+        "name": "Muziekvolume"
       }
     },
     "button": {
@@ -1815,6 +1842,9 @@
     },
     "intent_playing_video": {
       "message": "Video {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant is ingesteld maar niet gekoppeld aan de netwerkingang. Koppel het onder Configureren → Afspelen en gebruik dan deze spelerbediening in Music Assistant: aan/uit {power}, volume {volume}, dempen {mute}."
     }
   },
   "issues": {
@@ -1954,6 +1984,24 @@
     "setup_changed": {
       "title": "De instelling van de {model} is veranderd",
       "description": "Terwijl Home Assistant niet meekeek (het stond uit, of de receiver startte opnieuw, bijvoorbeeld na een firmware-update), veranderden deze instellingen van de receiver:\n\n{changes}\n\nAls jij ze niet veranderde, controleer de luidsprekerinstelling of voer Audyssey opnieuw uit. Negeer dit bericht om het te sluiten."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant is niet gekoppeld aan {title}",
+      "description": "Music Assistant is ingesteld, maar de netwerkingang van {title} heeft geen gekoppelde speler. Music Assistant zet de zone dan wel aan en speelt, maar de kaart van de receiver toont niet wat er speelt en de zone uitzetten pauzeert het niet.\n\n1. Koppel hier onder Configureren → Afspelen de netwerkingang aan de speler van de receiver in Music Assistant.\n2. In Music Assistant, bij de instellingen van de speler, spelerbediening: aan/uit {power}, volume {volume}, dempen {mute}. Importeer ze eerst in de instellingen van de Home Assistant-provider van Music Assistant.\n\nDe melding verdwijnt zodra de netwerkingang gekoppeld is."
+    },
+    "music_assistant_link": {
+      "title": "Music Assistant koppelen aan {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Speler koppelen",
+            "description": "Music Assistant is ingesteld, maar de netwerkingang van {title} heeft geen gekoppelde speler. Gevonden: {player}. Verstuur om hem te koppelen; de kaart van de receiver toont dan wat Music Assistant speelt, en de zone uitzetten pauzeert het.\n\nDaarna in Music Assistant, bij de instellingen van de speler, spelerbediening: aan/uit {power}, volume {volume}, dempen {mute}. Importeer ze eerst in de instellingen van de Home Assistant-provider van Music Assistant."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Koppelen kan nu niet: de receiver is niet geladen of de speler bestaat niet meer. Koppel hem onder Configureren → Afspelen."
+        }
+      }
     }
   },
   "selector": {

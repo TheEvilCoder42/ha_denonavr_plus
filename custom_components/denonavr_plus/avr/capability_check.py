@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 
 #: Bump when the queries or the result format change.
-CHECK_VERSION = 5
+CHECK_VERSION = 6
 
 #: Models whose capabilities have been checked on a receiver. Others get the
 #: repair that asks for a check. Add a model once its check has been reviewed.
@@ -209,6 +209,7 @@ QUERIES: tuple[tuple[str, str], ...] = (
     ("SSCFR ?", "Signal and setup"),
     ("SSQSNZMA ?", "Signal and setup"),
     ("SSVCTZMA ?", "Signal and setup"),
+    ("SSVCTZ2S ?", "Signal and setup"),
     ("SSSWM ?", "Signal and setup"),
     ("SSLFL ?", "Signal and setup"),
     ("SSHOS ?", "Signal and setup"),

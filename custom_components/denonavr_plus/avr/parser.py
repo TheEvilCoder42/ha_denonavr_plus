@@ -1020,7 +1020,7 @@ class TelnetParser:
         if remainder.startswith("MU"):
             zone.muted = remainder[2:] == "ON"
             return True
-        if remainder.isdigit():
+        if remainder.isdigit() or remainder == "--":
             value = decode_volume(remainder)
             if value is not None:
                 zone.volume_raw = value

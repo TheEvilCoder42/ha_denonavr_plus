@@ -110,9 +110,13 @@ Sources disagree, and the answer probably depends on the model:
 | marantz-denon-mqtt (Cinema 70s) | One connection; the second fails silently |
 | denon2mqtt (AVR-X2500H) | One connection at a time |
 | ha-denon-marantz-avr | Receivers "only reliably support one Telnet client"; runs everything over one session |
+| AVR-X1700H, firmware D400-9173-9071-9031 (TheEvilCoder42, the test below) | Three sessions at once, each stays open; every answer goes to every session (MV? sent on B is answered on A and B), and every event reaches all |
 | This repository's [reference](../REFERENCE.md#network-ports-and-protocols) | Plan for one connection until tested |
 
-Until the [test](09-status-diagnostics-and-discovery.md#test-concurrent-telnet-sessions)
+Where several sessions work, as on the AVR-X1700H, each client also gets
+the answers to the other's queries. A client that takes the next answer to
+be its own then reads another's, which may be the "collisions" reported
+for a second client. Until the [test](09-status-diagnostics-and-discovery.md#test-concurrent-telnet-sessions)
 has been run on both receivers, treat port 23 as single-client: only one of
 this integration, the official integration, an MQTT bridge or a script.
 The Denon and Marantz AVR Remote app controls the receiver over HTTP, but

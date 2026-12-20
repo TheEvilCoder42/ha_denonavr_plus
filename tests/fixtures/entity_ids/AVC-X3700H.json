@@ -399,6 +399,11 @@
     "enabled": false,
     "category": "config"
   },
+  "number_music_volume": {
+    "entity_id": "number.avc_x3700h_music_volume",
+    "enabled": false,
+    "category": null
+  },
   "number_sleep_timer": {
     "entity_id": "number.avc_x3700h_sleep_timer",
     "enabled": true,
@@ -498,6 +503,11 @@
     "entity_id": "select.avc_x3700h_audio_multeq",
     "enabled": true,
     "category": "config"
+  },
+  "select_music_zone": {
+    "entity_id": "select.avc_x3700h_music_plays_in",
+    "enabled": false,
+    "category": null
   },
   "select_muting_level": {
     "entity_id": "select.avc_x3700h_muting_level",
@@ -679,8 +689,18 @@
     "enabled": false,
     "category": null
   },
+  "switch_music_muted": {
+    "entity_id": "switch.avc_x3700h_music_muted",
+    "enabled": false,
+    "category": null
+  },
   "switch_music_zone2": {
     "entity_id": "switch.avc_x3700h_zone_2_network_music",
+    "enabled": false,
+    "category": null
+  },
+  "switch_music_zones": {
+    "entity_id": "switch.avc_x3700h_music",
     "enabled": false,
     "category": null
   },

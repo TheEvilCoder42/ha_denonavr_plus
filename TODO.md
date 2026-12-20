@@ -90,6 +90,7 @@ advertises the capability, so every item below is additive and self-gating.
   queried `AmpType`; the option table covers the current lineup (2ch … 15-channel,
   Atmos height types). A 2024+ model adding a new `AmpType`/`AssignMode` id would
   extend the table once that device's setup data is available.
-- **may — goform AppCommand.** The `/goform/AppCommand.xml` batch API returns empty
-  on this firmware generation; on models where it works it could replace some
-  polling. Not needed today (telnet push + StatusLite cover it).
+- **may — goform AppCommand.** The `/goform/AppCommand.xml` batch API answers
+  only when a line break follows the XML declaration (an AVR-X1700H returns an
+  empty `<rx></rx>` without it). It could replace some polling. Not needed today
+  (telnet push + StatusLite cover it).

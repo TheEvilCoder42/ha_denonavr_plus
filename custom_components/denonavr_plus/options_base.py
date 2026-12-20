@@ -21,13 +21,11 @@ from homeassistant.helpers.selector import (
     NumberSelectorMode,
 )
 
+from . import linked_players
 from .linked_players import (
     Link,
 )
 
-
-#: The integration whose players may be made of this receiver's (see _own_players).
-MUSIC_ASSISTANT = "music_assistant"
 
 # The volume range offered in the options, in dB relative to the reference
 # (the raw scale 0..98 is -80..+18 dB).
@@ -127,17 +125,4 @@ class OptionsFlowBase(OptionsFlow):
         play would go back and forth between the two, so they are left out too.
         """
 
-        registry = er.async_get(self.hass)
-        own = [
-            item.entity_id
-            for item in er.async_entries_for_config_entry(registry, self.config_entry.entry_id)
-            if item.domain == "media_player"
-        ]
-        wrapped = [
-            item.entity_id
-            for item in registry.entities.values()
-            if item.platform == MUSIC_ASSISTANT
-            and item.domain == "media_player"
-            and item.unique_id in own
-        ]
-        return own + wrapped
+        return linked_players.own_players(self.hass, self.config_entry.entry_id)

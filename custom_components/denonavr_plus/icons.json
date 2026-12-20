@@ -128,6 +128,9 @@
       },
       "power_on_volume_level": {
         "default": "mdi:volume-source"
+      },
+      "music_volume": {
+        "default": "mdi:volume-high"
       }
     },
     "remote": {
@@ -313,6 +316,9 @@
       "zone2_auto_standby": {
         "default": "mdi:timer-sand"
       },
+      "zone2_volume_limit": {
+        "default": "mdi:volume-high"
+      },
       "zone2_hdmi_audio": {
         "default": "mdi:video-input-hdmi"
       },
@@ -336,6 +342,9 @@
       },
       "power_on_volume": {
         "default": "mdi:volume-source"
+      },
+      "music_zone": {
+        "default": "mdi:speaker-multiple"
       }
     },
     "sensor": {
@@ -549,6 +558,18 @@
         "default": "mdi:sleep",
         "state": {
           "off": "mdi:sleep-off"
+        }
+      },
+      "music_zones": {
+        "default": "mdi:music",
+        "state": {
+          "off": "mdi:music-off"
+        }
+      },
+      "music_muted": {
+        "default": "mdi:volume-off",
+        "state": {
+          "off": "mdi:volume-high"
         }
       }
     },

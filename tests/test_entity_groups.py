@@ -52,14 +52,14 @@ async def test_the_groups_of_the_recording(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:
     counts = entity_groups.hidden_counts(hass, loaded_entry, set())
-    # Channel trims, the remote and the network music switches start hidden too.
+    # Channel trims, the remote and the network music entities start hidden too.
     assert counts == {
         "audio": 12,
         "speakers": 54,
         "video": 6,
         "graphic_eq": 15,
         "zones": 2,
-        "receiver": 14,
+        "receiver": 18,
         "diagnostic": 8,
     }
 
