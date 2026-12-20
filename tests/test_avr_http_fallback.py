@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
+    async_fire_time_changed_exact,
 )
 
 from custom_components.denonavr_plus.avr import appcommand
@@ -52,19 +53,154 @@ async def test_a_command_over_http_reads_the_zones_again(
     with (
         patch.object(GoformClient, "async_get_status", status),
         patch.object(GoformClient, "async_send_command", send),
-        patch("custom_components.denonavr_plus.avr.http_fallback._HTTP_COMMAND_SETTLE", 0),
     ):
         freezer.tick(timedelta(seconds=11))
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
         reads = status.await_count
         await loaded_entry.runtime_data.device.async_send_command("PSDYNEQ ON")
-        # The read runs as a task after a settle time, here zero.
-        for _ in range(5):
-            await asyncio.sleep(0)
-        await hass.async_block_till_done()
+        await _after(hass, freezer, 0.6)
     send.assert_awaited_once_with("PSDYNEQ ON")
     assert status.await_count > reads
+
+
+async def _after(hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: float) -> None:
+    freezer.tick(timedelta(seconds=seconds))
+    # Exact: the plain helper also fires what is due within the next 0.5 s.
+    async_fire_time_changed_exact(hass)
+    await hass.async_block_till_done()
+
+
+async def _reads_after_commands(
+    hass: HomeAssistant,
+    loaded_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    commands: list[str],
+    seconds: list[float],
+    gap: float = 0.0,
+) -> list[int]:
+    """How many AppCommand.xml reads ran by each of these times after the last command.
+
+    The commands go out gap seconds apart.
+    """
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = False
+    telnet.set_available(False)
+    post = AsyncMock(side_effect=_answers)
+    counts: list[int] = []
+    with (
+        patch.object(GoformClient, "async_get_status", AsyncMock(return_value={"power": True})),
+        patch.object(GoformClient, "async_send_command", AsyncMock(return_value=True)),
+        patch.object(GoformClient, "async_post", post),
+    ):
+        # Let the poll that telnet's drop asks for run first.
+        await _after(hass, freezer, 1)
+        post.reset_mock()
+        for index, command in enumerate(commands):
+            if index and gap:
+                await _after(hass, freezer, gap)
+            await device.async_send_command(command)
+        elapsed = 0.0
+        for second in seconds:
+            await _after(hass, freezer, second - elapsed)
+            elapsed = second
+            counts.append(
+                sum(call.args[0].endswith("AppCommand.xml") for call in post.await_args_list)
+            )
+    return counts
+
+
+async def test_commands_in_quick_succession_share_one_read(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    commands = ["PSDYNEQ ON", "PSBAS 52", "PSTRE 48"]
+    assert await _reads_after_commands(hass, loaded_entry, freezer, commands, [0.6, 6.0]) == [1, 1]
+
+
+async def test_a_burst_is_read_once_it_pauses(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """Volume steps 0.3 s apart: the read waits for the last one to settle."""
+    commands = ["MVUP", "MVUP", "MVUP"]
+    counts = await _reads_after_commands(
+        hass, loaded_entry, freezer, commands, [0.4, 0.6], gap=0.3
+    )
+    assert counts == [0, 1]
+
+
+async def test_a_long_burst_is_read_at_most_2_s_after_its_first_command(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    commands = ["MVUP"] * 10
+    counts = await _reads_after_commands(hass, loaded_entry, freezer, commands, [0.6], gap=0.3)
+    # 2.7 s of steps: one read inside the burst, one after its last step.
+    assert counts == [2]
+
+
+async def test_a_read_due_after_telnet_is_back_reads_nothing(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = True
+    status = AsyncMock(return_value={"power": False})
+    with patch.object(GoformClient, "async_get_status", status):
+        await device._refresh_after_http_command()
+    status.assert_not_awaited()
+
+
+@pytest.mark.parametrize("command", ["SIGAME", "MSSTEREO"])
+async def test_an_input_or_sound_mode_change_is_read_again_once_settled(
+    hass: HomeAssistant,
+    loaded_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    command: str,
+) -> None:
+    """The subwoofer output and LFE follow a new mode 1.9 to 3.2 s later."""
+    counts = await _reads_after_commands(hass, loaded_entry, freezer, [command], [0.6, 4.0, 5.1])
+    assert counts == [1, 1, 2]
+
+
+async def test_the_poll_and_a_read_after_a_command_ask_one_at_a_time(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = False
+    running = 0
+    overlapped = False
+
+    async def answer(path: str, body: str) -> str | None:
+        nonlocal running, overlapped
+        running += 1
+        overlapped |= running > 1
+        await asyncio.sleep(0)
+        running -= 1
+        return _answers(path, body)
+
+    with patch.object(GoformClient, "async_post", AsyncMock(side_effect=answer)):
+        await asyncio.gather(
+            device._async_read_app_commands(), device._async_read_app_commands()
+        )
+    assert not overlapped
+
+
+async def test_stopping_drops_the_reads_still_waiting(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    device = loaded_entry.runtime_data.device
+    telnet = FakeTelnet.instances[-1]
+    telnet.connected = False
+    with (
+        patch.object(GoformClient, "async_get_status", AsyncMock(return_value={"power": True})),
+        patch.object(GoformClient, "async_send_command", AsyncMock(return_value=True)),
+    ):
+        await device.async_poll()
+        await device.async_send_command("SIGAME")
+    assert device._http_reads
+    await device.async_stop()
+    assert not device._http_reads
 
 
 async def test_without_telnet_the_sound_state_is_read_over_http(

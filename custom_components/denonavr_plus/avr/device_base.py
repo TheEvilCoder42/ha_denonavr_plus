@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -55,6 +55,9 @@ class DeviceBase:
     _reply_listeners: list[Callable[[str], None]]
     _refused_sources: dict[str, set[str]]
     _http_values: set[str]
+    _http_reads: dict[float, asyncio.TimerHandle]
+    _http_burst_since: float
+    _http_read_lock: asyncio.Lock
     _update_handle: asyncio.TimerHandle | None
     _pending_tasks: set[asyncio.Task[Any]]
     _refresh_groups: dict[str, dict[str, Any]]
@@ -91,3 +94,5 @@ class DeviceBase:
         async def async_refresh_signal(self) -> None: ...
 
         async def _refresh_versions_quietly(self) -> None: ...
+
+        def _create_task(self, coro: Coroutine[Any, Any, Any]) -> None: ...

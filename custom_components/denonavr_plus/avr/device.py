@@ -222,6 +222,11 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         # Values read over AppCommand.xml while telnet is down; their entities
         # stay available then. Cleared when telnet is back.
         self._http_values: set[str] = set()
+        # The reads waiting after a command sent over HTTP, by their delay.
+        self._http_reads: dict[float, asyncio.TimerHandle] = {}
+        # When the first command of the burst the waiting read covers went out.
+        self._http_burst_since = 0.0
+        self._http_read_lock = asyncio.Lock()
         self._update_handle: asyncio.TimerHandle | None = None
         # Strong references to fire and forget tasks (delayed queries, OPSML
         # refreshes). Without these, asyncio only keeps a weak reference and the
@@ -518,6 +523,9 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
         if self._signal_handle is not None:
             self._signal_handle.cancel()
             self._signal_handle = None
+        for handle in self._http_reads.values():
+            handle.cancel()
+        self._http_reads.clear()
         for task in list(self._pending_tasks):
             task.cancel()
         self._pending_tasks.clear()
@@ -605,7 +613,7 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
                 raise CommandNotSent("query_needs_telnet")
             if not self._http_reachable or not await self._goform.async_send_command(command):
                 raise CommandNotSent("unreachable")
-            self._create_task(self._refresh_after_http_command())
+            self._read_after_http_command(command)
             return []
         if not collect_replies:
             await self._telnet.async_send(command)
@@ -781,7 +789,7 @@ class DenonAvrDevice(DiscoveryMixin, RefreshMixin, MediaMixin, TunerMixin, HttpF
             # A query is only dropped (it is the integration's own); a command
             # was asked for, so the caller learns that it did not go out.
             raise CommandNotSent("unreachable")
-        self._create_task(self._refresh_after_http_command())
+        self._read_after_http_command(command)
 
     @property
     def graphic_eq(self) -> graphic_eq.GraphicEqController:

@@ -17,6 +17,13 @@ from .device_base import DeviceBase
 # After a command sent over HTTP (telnet down) nothing is pushed back, so the
 # zone status is read again once the receiver has had a moment to apply it.
 _HTTP_COMMAND_SETTLE = 0.5
+# A burst of commands (a slider, volume steps) is read once it pauses, but no
+# later than this after its first command.
+_HTTP_COMMAND_FOLD_MAX = 2.0
+# The subwoofer output and LFE follow a new input or sound mode only 1.9 to
+# 3.2 s later (AVR-X1700H), so such a command is read once more after this.
+_HTTP_MODE_SETTLE = 5.0
+_MODE_COMMANDS = ("SI", "MS")
 
 
 class HttpFallbackMixin(DeviceBase):
@@ -64,6 +71,12 @@ class HttpFallbackMixin(DeviceBase):
         level = self._discovery.device.comm_api_version
         if self._telnet.connected or level is None or level < appcommand.STATUS_FROM:
             return {}
+        # The poll and a read after a command can come due together; one
+        # request at a time, as the receiver answers them.
+        async with self._http_read_lock:
+            return await self._async_post_app_commands(level)
+
+    async def _async_post_app_commands(self, level: int) -> dict[int, dict[str, object]]:
         answer = await self._goform.async_post(appcommand.STATUS_PATH, appcommand.STATUS_REQUEST)
         values, zones = appcommand.parse_status(answer)
         self._apply_http_values(appcommand.STATUS_KEYS, values)
@@ -123,10 +136,44 @@ class HttpFallbackMixin(DeviceBase):
             if status is not None:
                 self._apply_http_status(zone.id, status)
 
-    async def _refresh_after_http_command(self) -> None:
-        """Read the zones again after a command sent over HTTP."""
+    def _read_after_http_command(self, command: str) -> None:
+        """Read again once the receiver has applied a command sent over HTTP.
 
-        await asyncio.sleep(_HTTP_COMMAND_SETTLE)
+        Commands in quick succession share one read, 0.5 s after the last of
+        them and at most 2 s after the first. An input or sound mode change is
+        read a second time once the settings that follow it have settled; a
+        later command does not move that read.
+        """
+
+        loop = asyncio.get_running_loop()
+        now = loop.time()
+        waiting = self._http_reads.get(_HTTP_COMMAND_SETTLE)
+        if waiting is None:
+            self._http_burst_since = now
+        elif now + _HTTP_COMMAND_SETTLE - self._http_burst_since <= _HTTP_COMMAND_FOLD_MAX:
+            waiting.cancel()
+            waiting = None
+        if waiting is None:
+            self._http_reads[_HTTP_COMMAND_SETTLE] = loop.call_later(
+                _HTTP_COMMAND_SETTLE, self._start_http_read, _HTTP_COMMAND_SETTLE
+            )
+        if command[:2].upper() in _MODE_COMMANDS and _HTTP_MODE_SETTLE not in self._http_reads:
+            self._http_reads[_HTTP_MODE_SETTLE] = loop.call_later(
+                _HTTP_MODE_SETTLE, self._start_http_read, _HTTP_MODE_SETTLE
+            )
+
+    def _start_http_read(self, delay: float) -> None:
+        self._http_reads.pop(delay, None)
+        self._create_task(self._refresh_after_http_command())
+
+    async def _refresh_after_http_command(self) -> None:
+        """Read the zones and settings again after a command sent over HTTP.
+
+        Telnet may be back by the time the read is due: then its values stand.
+        """
+
+        if self._telnet.connected:
+            return
         status = await self._goform.async_get_status(self._zone_status_path(1))
         if status is not None:
             self._apply_http_status(self._main_zone_id(), status)
