@@ -607,6 +607,57 @@ async def test_volume_steps_by_the_zones_option(
     assert telnet.sent == ["MV52", "MV48", "Z239"]
 
 
+async def test_a_stale_stereo_flag_gives_way_to_the_reported_mode(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Without a signal an AVR-X1700H flags Stereo while MS says Dolby Surround (#23)."""
+    main = entity_id(hass, loaded_entry, "media_player_main")
+    select = entity_id(hass, loaded_entry, "select_sound_mode")
+    await _push(
+        hass,
+        "PWON",
+        "ZMON",
+        "MSDOLBY AUDIO-DSUR",
+        "OPSMLALL MOV011Stereo",
+        "OPSMLALL END",
+        "OPSML 011Stereo",
+        "OPSML END",
+    )
+    assert hass.states.get(main).attributes["sound_mode"] == "Dolby Surround"
+    assert hass.states.get(select).state != "Stereo"
+
+    # A real Stereo, confirmed by MS, stays.
+    await _push(hass, "MSSTEREO")
+    assert hass.states.get(main).attributes["sound_mode"] == "Stereo"
+    assert hass.states.get(select).state == "Stereo"
+
+
+@pytest.mark.assumed(
+    "That an AVR-X1700H lists Dolby Surround as 'Dolby Audio - Dolby Surround' beside "
+    "the stale Stereo flag; its full OPSML list without a signal would settle it"
+)
+async def test_the_reported_mode_reads_as_its_listed_name(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """MS's token is matched to the receiver's listed name, so the select finds it too."""
+    main = entity_id(hass, loaded_entry, "media_player_main")
+    select = entity_id(hass, loaded_entry, "select_sound_mode")
+    await _push(
+        hass,
+        "PWON",
+        "ZMON",
+        "MSDOLBY AUDIO-DSUR",
+        "OPSMLALL MOV011Stereo",
+        "OPSMLALL MOV020Dolby Audio - Dolby Surround",
+        "OPSMLALL END",
+        "OPSML 011Stereo",
+        "OPSML 020Dolby Audio - Dolby Surround",
+        "OPSML END",
+    )
+    assert hass.states.get(main).attributes["sound_mode"] == "Dolby Surround"
+    assert hass.states.get(select).state == "Dolby Surround"
+
+
 async def test_a_zone_steps_whole_db_without_an_option(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

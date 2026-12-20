@@ -93,7 +93,12 @@ def test_a_mode_is_chosen_by_its_short_or_its_receiver_name() -> None:
         ("AURO-3D", "AURO-3D"),
         ("7CH STEREO", "7CH STEREO"),
         ("M CH IN+DOLBY EX", "M CH IN+DOLBY EX"),
-        ("DOLBY AUDIO-DSUR", "DOLBY AUDIO-DSUR"),
+        ("DOLBY AUDIO-UNKNOWN+X", "DOLBY AUDIO-UNKNOWN+X"),
+        # The Dolby modes as MS reports them (AVR-X1700H, issue #23).
+        ("DOLBY AUDIO-DSUR", "Dolby Surround"),
+        ("DOLBY AUDIO-DD+DSUR", "Dolby Surround"),
+        ("DOLBY AUDIO-DD", "Dolby Digital"),
+        ("DOLBY AUDIO-DD+", "Dolby Digital Plus"),
     ],
 )
 def test_names_in_capitals_are_written_as_words(name: str, shown: str) -> None:

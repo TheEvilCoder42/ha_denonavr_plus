@@ -329,12 +329,12 @@ class DenonAvrSoundModeSelect(DenonAvrEntity, SelectEntity):
     @property
     def current_option(self) -> str | None:
         values = self.coordinator.data.values
-        current = values.get("sound_mode_display")
+        current = self.coordinator.device.sound_mode_shown()
         if not current and (mode := values.get("sound_mode")):
             # A receiver without its own lists reports the token only, as
             # the media player reads it.
             device = self.coordinator.device
-            current = device.fallback_sound_mode_name(str(mode)) or mode
+            current = device.fallback_sound_mode_name(str(mode)) or str(mode)
         return self._names().get(str(current)) if current else None
 
     async def async_handle_select_option(self, option: str) -> None:  # type: ignore[misc]
