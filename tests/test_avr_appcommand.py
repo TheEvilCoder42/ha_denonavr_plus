@@ -74,6 +74,22 @@ def test_the_requests_ask_for_what_is_parsed() -> None:
         assert f'name="{name}"' in appcommand.AUDYSSEY_REQUEST
 
 
+@pytest.mark.parametrize(
+    "request_body",
+    [
+        appcommand.STATUS_REQUEST,
+        appcommand.AUDYSSEY_REQUEST,
+        appcommand.SOUND_MODE_GROUP_QUERY,
+        appcommand.SOUND_MODE_LIST_QUERY,
+        appcommand.sound_mode_genre_request(1),
+        appcommand.sound_mode_list_request(3),
+    ],
+)
+def test_a_line_break_follows_the_xml_declaration(request_body: str) -> None:
+    """An AVR-X1700H answers an empty <rx></rx> to a request without it."""
+    assert request_body.startswith('<?xml version="1.0" encoding="utf-8"?>\n<tx>')
+
+
 @pytest.mark.assumed(
     "OK and NG under <rx> are what Denon's app reads (JNI_setSendCommand, "
     "claude/apk-analysis.md section 13); no receiver's answer is recorded, "
