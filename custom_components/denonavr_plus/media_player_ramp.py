@@ -65,7 +65,7 @@ class VolumeRampMixin(MediaPlayerBase):
         True when it got there, False when it stopped on the way.
         """
 
-        step = self._device.volume_step
+        step = self._device.zone_volume_step(self._zone.id)
         steps = max(1, round(abs(target - start) / step))
         steps = min(steps, max(1, int(duration / RAMP_MIN_INTERVAL)))
         interval = duration / steps

@@ -607,6 +607,23 @@ async def test_volume_steps_by_the_zones_option(
     assert telnet.sent == ["MV52", "MV48", "Z239"]
 
 
+async def test_a_zone_steps_whole_db_without_an_option(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    """Zone 2 takes whole dB only: a half step down would round back up to where it was."""
+    await _push(hass, "PWON", "ZMON", "Z2ON", "Z240")
+    telnet = FakeTelnet.instances[-1]
+    telnet.sent.clear()
+    zone2 = entity_id(hass, loaded_entry, "media_player_zone2")
+    await hass.services.async_call(
+        "media_player", "volume_down", {"entity_id": zone2}, blocking=True
+    )
+    await hass.services.async_call(
+        "media_player", "volume_up", {"entity_id": zone2}, blocking=True
+    )
+    assert telnet.sent == ["Z239", "Z241"]
+
+
 async def test_choosing_a_source_turns_the_zone_on_first(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:

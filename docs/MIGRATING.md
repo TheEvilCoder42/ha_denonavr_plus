@@ -16,7 +16,7 @@ a universal media player, and what takes its place here:
 
 | You want to | With the official integrations | With Denon AVR Plus |
 |---|---|---|
-| Play music in zone 2 from Music Assistant | Zones in `denonavr`, playback in `heos`, which plays where the zone is on the network input; a script or universal media player in between | Each zone is a device with its own power, volume and input, and a **Network Music** switch that turns the zone on and selects the network input: Music Assistant uses it as the power control ([guide, section 9](USER_GUIDE.md#9-with-music-assistant)) |
+| Play music in zone 2 from Music Assistant | Zones in `denonavr`, playback in `heos`, which plays where the zone is on the network input; a script or universal media player in between | Each zone is a device with its own power, volume and input, and a **Network Music** switch that turns the zone on and selects the network input. For Music Assistant the receiver has a **Music plays in** select (main zone, zone 2 or all) with a **Music** switch, **Music volume** and **Music muted** that follow it ([guide, section 9](USER_GUIDE.md#9-with-music-assistant)) |
 | See what plays next to input and sound mode | Two media players (`denonavr` and `heos`), or a universal media player | One media player per zone with now playing, cover, position, repeat, shuffle and the HEOS queue |
 | Set the subwoofer or a channel level | `get_command` with `PSSWL` or `CV…` | Numbers *Subwoofer Level* (and 2–4) and one level per configured speaker |
 | Switch the speaker preset | `get_command` with `SPPR` | Select *Speaker Preset* (on receivers that report it) |

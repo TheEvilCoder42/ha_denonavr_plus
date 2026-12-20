@@ -25,7 +25,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.translation import async_get_translations
 
-from . import choices, linked_players
+from . import choices, linked_players, ma_setup
 from .avr.device import MAIN_ZONE_SETTLE
 from .const import DOMAIN
 
@@ -256,6 +256,15 @@ async def async_check(
     found = findings(coordinator, zone_id, options, linked, television)
     if network := await network_findings(coordinator, zone_id, code):
         found = [item for item in found if item.key != "nothing_found"] + network
+    if (
+        code is not None
+        and code == coordinator.device.network_source
+        and all(item.key == "nothing_found" for item in found)
+        and ma_setup.needs_link(hass, coordinator)
+    ):
+        # On the network input with Music Assistant set up but not linked
+        # here, and nothing else to blame: music may come from elsewhere.
+        found = [Finding("ma_not_linked", ma_setup.control_entities(hass, coordinator, options))]
     for finding in found:
         fixed = fix and await async_fix(coordinator, zone_id, finding, tv_entity)
         if fixed and finding.fix == FIX_POWER:

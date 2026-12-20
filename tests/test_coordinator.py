@@ -530,6 +530,13 @@ async def test_the_capability_check_stands_in_for_the_setup_probe(
     recording = json.loads(
         (Path(__file__).parent / "fixtures" / "capability_check" / "AVR-X2000.json").read_text()
     )
+    # Queries added after the recording: asked by a newer check, unanswered here.
+    from custom_components.denonavr_plus.avr.capability_check import QUERIES
+
+    for command, group in QUERIES:
+        recording["queries"].setdefault(
+            command, {"group": group, "result": "no reply", "lines": []}
+        )
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_HOST: "192.0.2.11", CONF_PORT: 80},

@@ -4,6 +4,26 @@ What you have to do when you update Denon AVR Plus. Versions that need
 nothing from you are not listed. What changed in each version is in the
 [release notes](../release-notes/).
 
+## From 2.1.x to 2.2
+
+- **Music Assistant with more than one zone** (optional): the receiver now
+  has a **Music plays in** select with a **Music** switch, **Music volume**
+  and **Music muted** that follow it. If Music Assistant's player controls
+  use a zone's Network Music switch and media player, you can change them to
+  these four ([guide, section 9](USER_GUIDE.md#9-with-music-assistant)); the
+  old setup keeps working. They are shown once a player is linked to the
+  network input.
+- **Volume levels in automations**: the top of the main zone's volume
+  scale now follows the receiver's Volume Limit setting, not the `MVMAX`
+  it reports, which wanders while the limit is off. With the limit off the
+  top is the receiver's full scale (+18 dB on most models), so a level such
+  as `volume_set 0.5` can be louder than before on a receiver whose `MVMAX`
+  was lower. Check automations that set a level, or set the receiver's
+  Volume Limit; the official integration's scale (Volume options) is not
+  affected. Zone 2 follows its own Volume Limit where the receiver has one.
+- **One longer start**: the first start after the update asks the receiver
+  every setup question once more (one new question: zone 2's volume limit).
+
 ## From 2.1.2 to 2.1.3
 
 - **Tuner preset select** (disabled unless you enabled it): on receivers

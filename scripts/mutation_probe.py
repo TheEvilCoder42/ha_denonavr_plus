@@ -561,9 +561,9 @@ MUTATIONS: tuple[Mutation, ...] = (
     ),
     Mutation(
         'D52', 'the Music switch during the fade before off lets it go off',
-        'switch.py',
-        '            stop()\n',
-        '            pass\n',
+        'music_zone.py',
+        '        stop()\n',
+        '        pass\n',
         ("tests/test_media_player_fade.py",),
     ),
     Mutation(

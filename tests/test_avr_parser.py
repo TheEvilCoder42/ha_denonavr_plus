@@ -246,6 +246,7 @@ ANSWERED_REPLIES = [
     ("TR1 ON", "trigger_1", True),
     ("TR2 OFF", "trigger_2", False),
     ("SPPR 2", "speaker_preset", "2"),
+    ("SSVCTZ2SLIM 070", "zone2_volume_limit", "070"),
     ("PSSWL2 59", "subwoofer_2_level", 9.0),
     ("PSSWL3 48", "subwoofer_3_level", -2.0),
     ("PSSWL4 515", "subwoofer_4_level", 1.5),
@@ -1137,3 +1138,21 @@ def test_other_op_lines_are_no_tuner_presets() -> None:
 
 def parser_and_state_for_tuner() -> tuple[TelnetParser, AvrState]:
     return TelnetParser(load_profile(), Discovery()), AvrState()
+
+
+@pytest.mark.assumed(
+    "MV-- and Z2-- as the minimum come from ol-iver/denonavr#429, not from a "
+    "recording here; turning a receiver of ours fully down would settle it"
+)
+def test_two_dashes_turn_a_zone_fully_down(
+    parser_and_state: tuple[TelnetParser, AvrState],
+) -> None:
+    parser, state = parser_and_state
+    for line in ("MV40", "Z240", "Z2NET"):
+        parser.feed(line, state)
+    assert parser.feed("MV--", state) is True
+    assert parser.feed("Z2--", state) is True
+    assert state.zone("main").volume_raw == 0.0
+    assert state.zone("zone2").volume_raw == 0.0
+    # Not read as a source.
+    assert state.zone("zone2").source == "NET"

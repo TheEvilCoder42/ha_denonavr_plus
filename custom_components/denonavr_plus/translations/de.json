@@ -1200,6 +1200,15 @@
           "8_h": "8 Std."
         }
       },
+      "zone2_volume_limit": {
+        "name": "Lautstärkegrenze",
+        "state": {
+          "off": "Aus",
+          "minus_20_db": "-20 dB",
+          "minus_10_db": "-10 dB",
+          "0_db": "0 dB"
+        }
+      },
       "zone2_hdmi_audio": {
         "name": "HDMI-Audio",
         "state": {
@@ -1266,6 +1275,15 @@
           "last": "Zuletzt",
           "mute": "Stumm",
           "level": "Pegel"
+        }
+      },
+      "music_zone": {
+        "name": "Musik spielt in",
+        "state": {
+          "main": "Hauptzone",
+          "zone2": "Zone 2",
+          "zone3": "Zone 3",
+          "all": "Alle Zonen"
         }
       }
     },
@@ -1359,6 +1377,12 @@
       },
       "quiet_mode": {
         "name": "Rücksichtsmodus"
+      },
+      "music_zones": {
+        "name": "Musik"
+      },
+      "music_muted": {
+        "name": "Musik stumm"
       }
     },
     "number": {
@@ -1442,6 +1466,9 @@
       },
       "power_on_volume_level": {
         "name": "Einschaltlautstärke dB"
+      },
+      "music_volume": {
+        "name": "Musiklautstärke"
       }
     },
     "button": {
@@ -1791,6 +1818,9 @@
     },
     "intent_playing_video": {
       "message": "Bild {video}."
+    },
+    "no_sound_ma_not_linked": {
+      "message": "Music Assistant ist eingerichtet, aber nicht mit dem Netzwerkeingang verknüpft. Unter Konfigurieren → Wiedergabe verknüpfen, dann in Music Assistant diese Player-Steuerung nutzen: Ein/Aus {power}, Lautstärke {volume}, Stumm {mute}."
     }
   },
   "issues": {
@@ -1915,6 +1945,24 @@
     "setup_changed": {
       "title": "Die Einrichtung des {model} hat sich geändert",
       "description": "Während Home Assistant nicht zusah (es war aus, oder der Receiver startete neu, etwa nach einem Firmware-Update), haben sich diese Einstellungen des Receivers geändert:\n\n{changes}\n\nWenn du sie nicht geändert hast, prüfe die Lautsprechereinrichtung oder führe Audyssey erneut aus. Ignoriere diese Meldung, um sie zu schließen."
+    },
+    "music_assistant_not_linked": {
+      "title": "Music Assistant ist nicht mit {title} verknüpft",
+      "description": "Music Assistant ist eingerichtet, aber der Netzwerkeingang von {title} hat keinen verknüpften Player. Music Assistant schaltet die Zone dann zwar ein und spielt, aber die Karte des Receivers zeigt nicht, was läuft, und Ausschalten der Zone pausiert es nicht.\n\n1. Hier unter Konfigurieren → Wiedergabe den Netzwerkeingang mit dem Player des Receivers aus Music Assistant verknüpfen.\n2. In Music Assistant in den Einstellungen des Players unter Player-Steuerung: Ein/Aus {power}, Lautstärke {volume}, Stumm {mute}. Diese zuerst in den Einstellungen des Home-Assistant-Providers von Music Assistant importieren.\n\nDie Meldung verschwindet, sobald der Netzwerkeingang verknüpft ist."
+    },
+    "music_assistant_link": {
+      "title": "Music Assistant mit {title} verknüpfen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Player verknüpfen",
+            "description": "Music Assistant ist eingerichtet, aber der Netzwerkeingang von {title} hat keinen verknüpften Player. Gefunden: {player}. Absenden verknüpft ihn; die Karte des Receivers zeigt dann, was Music Assistant spielt, und Ausschalten der Zone pausiert es.\n\nDanach in Music Assistant in den Einstellungen des Players unter Player-Steuerung: Ein/Aus {power}, Lautstärke {volume}, Stumm {mute}. Diese zuerst in den Einstellungen des Home-Assistant-Providers von Music Assistant importieren."
+          }
+        },
+        "abort": {
+          "music_assistant_link_not_possible": "Verknüpfen geht gerade nicht: Der Receiver ist nicht geladen oder der Player ist weg. Unter Konfigurieren → Wiedergabe verknüpfen."
+        }
+      }
     }
   },
   "selector": {
