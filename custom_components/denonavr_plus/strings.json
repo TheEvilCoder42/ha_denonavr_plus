@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Check interval",
           "heos": "Now playing over HEOS",
+          "http_only": "HTTP only",
           "setup_refresh": "Read setup settings every"
         },
         "data_description": {
           "poll_interval": "How often the receiver is checked over HTTP while telnet is connected, in seconds. Changes arrive over telnet at once anyway; while telnet is down the check runs every 10 seconds.",
           "heos": "Shows title, artist and cover of network sources and offers play, pause and skip. Turn it off if another program needs the HEOS connection or you do not use network sources.",
+          "http_only": "Never opens the telnet connection, for a receiver whose one telnet session another program keeps. Power, volume, mute, source and the settings read over HTTP stay usable and follow changes on the receiver within 10 seconds; everything else is unavailable. The signal information and the setup settings are not read again by themselves.",
           "setup_refresh": "The graphic EQ, video setup and amp assign are read when the connection comes up and after every change from Home Assistant. This also reads them every so many minutes, to notice changes made on the receiver's menu; 0 reads them only then."
         }
       },

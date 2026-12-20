@@ -318,11 +318,13 @@
         "data": {
           "poll_interval": "Intervalo de comprobación",
           "heos": "Reproducción actual por HEOS",
+          "http_only": "Solo HTTP",
           "setup_refresh": "Leer los ajustes de configuración cada"
         },
         "data_description": {
           "poll_interval": "Cada cuánto se comprueba el receptor por HTTP mientras telnet está conectado, en segundos. Los cambios llegan de todos modos al instante por telnet; si telnet está cortado, se comprueba cada 10 segundos.",
           "heos": "Muestra título, artista y carátula de las fuentes de red y ofrece reproducir, pausar y saltar. Desactívalo si otro programa necesita la conexión HEOS o no usas fuentes de red.",
+          "http_only": "Nunca abre la conexión telnet, para un receptor cuya única sesión telnet ocupa otro programa. Encendido, volumen, silencio, fuente y los ajustes leídos por HTTP siguen disponibles y siguen los cambios en el receptor en 10 segundos; todo lo demás no está disponible. La información de la señal y los ajustes de configuración no se vuelven a leer por sí solos.",
           "setup_refresh": "El ecualizador gráfico, la configuración de vídeo y la asignación de amplificadores se leen al establecer la conexión y después de cada cambio desde Home Assistant. Esto además los lee cada tantos minutos, para notar los cambios hechos en el menú del receptor; 0 los lee solo entonces."
         }
       },

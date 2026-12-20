@@ -37,6 +37,7 @@ from .const import (
     DOMAIN,
     HTTP_FALLBACK_INTERVAL,
     OPT_HEOS,
+    OPT_HTTP_ONLY,
     OPT_POLL_INTERVAL,
     OPT_SETUP_REFRESH,
     RECONCILE_INTERVAL,
@@ -83,6 +84,7 @@ def connection_options(entry: ConfigEntry) -> dict[str, Any]:
             options.get(OPT_POLL_INTERVAL, RECONCILE_INTERVAL.total_seconds())
         ),
         OPT_HEOS: bool(options.get(OPT_HEOS, True)),
+        OPT_HTTP_ONLY: bool(options.get(OPT_HTTP_ONLY, False)),
         OPT_SETUP_REFRESH: int(options.get(OPT_SETUP_REFRESH, DEFAULT_SETUP_REFRESH)),
     }
 
@@ -116,7 +118,11 @@ class DenonAvrCoordinator(DataUpdateCoordinator[AvrState]):
         )
         session = async_get_clientsession(hass)
         self.device = DenonAvrDevice(
-            session, host, entry.data.get(CONF_PORT), heos=self.connection[OPT_HEOS]
+            session,
+            host,
+            entry.data.get(CONF_PORT),
+            heos=self.connection[OPT_HEOS],
+            http_only=self.connection[OPT_HTTP_ONLY],
         )
         # When the setup settings were last read by the poll (see _async_update_data).
         self._setup_read_at: datetime | None = None
@@ -561,6 +567,10 @@ class DenonAvrCoordinator(DataUpdateCoordinator[AvrState]):
                 self.hass, self._async_reload_when_described(), "denonavr_plus full setup"
             )
         model = self.device.discovery.device.model_name or "Denon AVR"
+        if self.connection[OPT_HTTP_ONLY]:
+            # Telnet is never opened, on purpose: nothing to repair.
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+            return
         if self.device.available:
             if self._outage_reported:
                 _LOGGER.info("Telnet connection to %s is back", model)

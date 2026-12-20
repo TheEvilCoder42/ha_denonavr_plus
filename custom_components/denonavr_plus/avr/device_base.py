@@ -70,6 +70,7 @@ class DeviceBase:
     _link_drops: deque[datetime]
     _stopping: bool
     _http_reachable: bool
+    _http_only: bool
     _fallback_sources: list[SourceDescriptor]
 
     if TYPE_CHECKING:
